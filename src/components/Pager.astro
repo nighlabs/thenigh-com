@@ -1,0 +1,71 @@
+---
+/**
+ * Previous / next links under a paged list ("newer" / "older" by default). Shown only when there is another
+ * page to go to.
+ */
+interface Props {
+	page: number;
+	hasMore: boolean;
+	/** Link to a page number */
+	href: (page: number) => string;
+	/** What is being paged, for the nav's label, e.g. "posts" */
+	label: string;
+	/** Link text, for a list that isn't newest first */
+	previous?: string;
+	next?: string;
+}
+
+const { page, hasMore, href, label, previous = "newer", next = "older" } = Astro.props;
+---
+
+{
+	(page > 1 || hasMore) && (
+		<nav class="wrap pager" aria-label={`More ${label}`}>
+			{page > 1 ? (
+				<a href={href(page - 1)} rel="prev" class="pager__link">
+					← {previous}
+				</a>
+			) : (
+				<span />
+			)}
+			<span class="pager__page">page {page}</span>
+			{hasMore ? (
+				<a href={href(page + 1)} rel="next" class="pager__link pager__link--next">
+					{next} →
+				</a>
+			) : (
+				<span />
+			)}
+		</nav>
+	)
+}
+
+<style>
+	.pager {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 16px;
+		margin-top: 56px;
+		font-family: var(--font-code);
+		font-size: 13px;
+	}
+
+	.pager__link {
+		color: var(--accent);
+		text-decoration: none;
+	}
+
+	.pager__link:hover {
+		color: var(--accent-hover);
+		text-decoration: underline;
+	}
+
+	.pager__link--next {
+		justify-self: end;
+	}
+
+	.pager__page {
+		color: var(--muted);
+	}
+</style>

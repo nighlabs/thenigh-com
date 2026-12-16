@@ -1,0 +1,66 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "thenigh-com",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-02-24",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "thenigh-com",
+			"database_id": "dea432ff-5637-4820-a0fd-8f6a9ef1418b",
+		},
+	],
+	"r2_buckets": [
+		{
+			"binding": "MEDIA",
+			"bucket_name": "thenigh-com-media",
+		},
+	],
+	// Co-editing rooms, one Durable Object per entry being edited
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "EMDASH_ROOMS",
+				"class_name": "EmDashRoom"
+			}
+		],
+	},
+	"exports": {
+		"EmDashRoom": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		},
+	},
+	// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
+	// "worker_loaders": [{ "binding": "LOADER" }],
+	// Worker logs (requests, errors, console output), kept by Cloudflare for a week
+	"observability": {
+		"enabled": true
+	},
+	// General maintenance cron trigger
+	"triggers": {
+		"crons": [
+			"* * * * *"
+		],
+	},
+	// Live address plus the beta host. Every deploy reconciles Custom Domains to
+	// this list, so a hostname attached only in the dashboard gets detached (its
+	// DNS record removed). Keep both here.
+	"routes": [
+		{
+			"pattern": "thenigh.com",
+			"custom_domain": true
+		},
+		{
+			"pattern": "beta.thenigh.com",
+			"custom_domain": true
+		}
+	],
+	// The build is made for one hostname, so workers.dev and preview URLs would
+	// only be unprotected addresses where sign-in and image resizing don't work.
+	"workers_dev": false,
+	"preview_urls": false,
+}

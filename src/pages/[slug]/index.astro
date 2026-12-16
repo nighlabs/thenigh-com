@@ -1,0 +1,84 @@
+---
+/**
+ * Top-level pages: /<slug>.
+ *
+ * - A section (/projects, /electronics, /open-source) shows its archive.
+ * - Anything else is looked up in the Pages collection (e.g. /about), except
+ *   entries that only hold the words for another page (photos, posts,
+ *   not-found).
+ */
+import {
+	decodeSlug,
+	getEmDashEntry,
+	getSeoMeta,
+	getSiteSettings,
+	getTaxonomyTermsWithCacheHint,
+} from "emdash";
+import Base from "../../layouts/Base.astro";
+import SectionPage from "../../components/SectionPage.astro";
+import PageView from "../../components/PageView.astro";
+import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import { sections } from "../../theme.config";
+import { RESERVED_PAGES } from "../../utils/site-content";
+import { listPosts, pageParam, type PostPage } from "../../utils/posts";
+
+const slug = decodeSlug(Astro.params.slug) ?? "";
+const section = sections.find((s) => s.slug === slug);
+
+let page = null;
+let seo = null;
+let archive: { tag: string | null; page: number; newest: PostPage; posts: PostPage } | null = null;
+if (section) {
+	// ?page= has to be a page number, and ?tag= a tag that exists; anything else is not a page.
+	const pageNumber = pageParam(Astro.url);
+	if (pageNumber === null) return Astro.rewrite("/404");
+	const tag = Astro.url.searchParams.get("tag")?.trim().toLowerCase() || null;
+	if (tag) {
+		const { data: tags, cacheHint } = await getTaxonomyTermsWithCacheHint("tag", {
+			includeCounts: false,
+		});
+		if (!tags.some((t) => t.slug === tag)) return Astro.rewrite("/404");
+		if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+	}
+
+	// The section's newest posts are the page itself when nothing narrows it,
+	// and always the source of the tag chips.
+	const where = { category: slug };
+	const newest = await listPosts(where, Astro.cache);
+	const posts =
+		tag || pageNumber > 1
+			? await listPosts({ ...where, ...(tag && { tag }) }, Astro.cache, undefined, pageNumber)
+			: newest;
+	if (pageNumber > 1 && posts.listings.length === 0) return Astro.rewrite("/404");
+	archive = { tag, page: pageNumber, newest, posts };
+} else {
+	if (RESERVED_PAGES.includes(slug)) return Astro.rewrite("/404");
+	const { entry, cacheHint } = await getEmDashEntry("pages", slug);
+	if (!entry) return Astro.rewrite("/404");
+	if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+	const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
+	page = entry;
+	seo = getSeoMeta(entry, { siteTitle, siteUrl: Astro.site?.origin ?? Astro.url.origin, path: `/${slug}` });
+}
+---
+
+{
+	section && archive ? (
+		<SectionPage section={section} {...archive} />
+	) : (
+		page &&
+		seo && (
+			<Base
+				title={seo.title}
+				pageTitle={seo.ogTitle}
+				description={seo.description}
+				image={seo.ogImage}
+				canonical={seo.canonical}
+				robots={seo.robots}
+				content={{ collection: "pages", id: page.data.id, slug }}
+			>
+				<PageView page={page} />
+			</Base>
+		)
+	)
+}

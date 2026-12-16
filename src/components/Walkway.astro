@@ -1,0 +1,62 @@
+---
+/**
+ * The walkway motif (design/walkway.svg): planks in perspective,
+ * two accent rails meeting at a glowing point. Decorative; colours come
+ * from tokens so it follows the mode.
+ */
+const planks = [
+	[176, 392, 694], [231, 318, 636], [273, 262, 593], [304, 220, 560], [328, 188, 536],
+	[347, 163, 516], [362, 143, 501], [374, 127, 488], [384, 114, 478], [392, 103, 470],
+];
+---
+
+<svg class="walkway" aria-hidden="true" focusable="false" viewBox="0 0 640 400" preserveAspectRatio="xMaxYMax slice">
+	<g class="walkway__planks">
+		{planks.map(([x1, y, x2]) => <line x1={x1} y1={y} x2={x2} y2={y} />)}
+	</g>
+	<g class="walkway__rails">
+		<line x1="170" y1="400" x2="430" y2="52" />
+		<line x1="700" y1="400" x2="430" y2="52" />
+	</g>
+	<circle class="walkway__point" cx="430" cy="52" r="5" />
+	<circle class="walkway__halo" cx="430" cy="52" r="16" />
+</svg>
+
+<style>
+	.walkway {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 58%;
+		height: 100%;
+		opacity: 0.9;
+		pointer-events: none;
+	}
+
+	.walkway__planks {
+		stroke: var(--walkway-plank);
+		stroke-width: 1.5;
+	}
+
+	.walkway__rails {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 2;
+		stroke-opacity: 0.45;
+	}
+
+	.walkway__point {
+		fill: var(--accent);
+	}
+
+	.walkway__halo {
+		fill: var(--accent);
+		fill-opacity: 0.15;
+	}
+
+	@media (max-width: 720px) {
+		.walkway {
+			opacity: 0.6;
+		}
+	}
+</style>

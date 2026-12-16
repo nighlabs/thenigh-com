@@ -1,0 +1,94 @@
+---
+/**
+ * Renders a quote. A quote that starts with a bold "Note" becomes the
+ * Note callout from the post design; anything else is a regular blockquote.
+ *
+ * In the editor: write a quote, make its first word "Note" bold, then the
+ * text (a " · " or ":" after it is optional and gets tidied up).
+ */
+import { PortableText } from "emdash/ui";
+
+interface Span {
+	_type: string;
+	_key?: string;
+	text?: string;
+	marks?: string[];
+}
+/** astro-portabletext's internal mark tree, which a lone block arrives as */
+interface TreeNode {
+	_type: string;
+	_key?: string;
+	text?: string;
+	markKey?: string;
+	children?: TreeNode[];
+}
+interface QuoteBlock {
+	_type: string;
+	_key?: string;
+	style?: string;
+	children?: (Span | TreeNode)[];
+	[key: string]: unknown;
+}
+
+const { node } = Astro.props as { node: { blocks?: QuoteBlock[] } };
+
+/**
+ * Back to plain spans. Blocks reach this component either raw (a
+ * blockquoteGroup) or already expanded into "@span"/"@text" nodes (a lone
+ * block via the block renderer). PortableText needs the raw shape.
+ */
+function toSpans(children: (Span | TreeNode)[] = [], marks: string[] = []): Span[] {
+	return children.flatMap((child, i): Span[] => {
+		if (child._type === "@text") {
+			return [{ _type: "span", _key: `t${i}`, text: child.text ?? "", marks }];
+		}
+		if (child._type === "@span") {
+			const tree = child as TreeNode;
+			return toSpans(tree.children, tree.markKey ? [...marks, tree.markKey] : marks);
+		}
+		return [child as Span];
+	});
+}
+
+const blocks = (node?.blocks ?? []).map((block) => ({
+	...block,
+	style: "normal",
+	children: toSpans(block.children),
+}));
+
+const first = blocks[0];
+const lead = first?.children?.[0];
+const isNote =
+	!!lead &&
+	lead.marks?.includes("strong") === true &&
+	/^\s*note\s*[:·—-]?\s*$/i.test(lead.text ?? "");
+
+let body = blocks;
+if (isNote && first) {
+	const rest = (first.children ?? []).slice(1);
+	if (rest[0]?.text) {
+		rest[0] = { ...rest[0], text: rest[0].text.replace(/^\s*[:·—-]?\s*/, "") };
+	}
+	body = [{ ...first, children: rest }, ...blocks.slice(1)];
+}
+---
+
+{
+	isNote ? (
+		<aside class="callout" aria-label="Note">
+			<svg class="callout__icon" viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="12" cy="12" r="9" />
+				<path d="M12 8v5M12 16.5v.5" />
+			</svg>
+			<div class="callout__body">
+				<strong class="callout__label">Note</strong>
+				<span aria-hidden="true"> · </span>
+				<PortableText value={body} />
+			</div>
+		</aside>
+	) : (
+		<blockquote>
+			<PortableText value={blocks} />
+		</blockquote>
+	)
+}

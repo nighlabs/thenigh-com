@@ -1,0 +1,34 @@
+---
+/**
+ * Block renderer for post bodies. h2s get a stable id (shared with the
+ * table of contents) and the accent "##" prefix. A lone quote block (runs
+ * of several arrive as `blockquoteGroup`) goes to Quote, which also
+ * handles the Note callout. Every other style goes through EmDash's own
+ * Block renderer unchanged.
+ */
+import type { BlockProps } from "astro-portabletext/types";
+import { Block } from "emdash/ui";
+import Quote from "./Quote.astro";
+import { headingId } from "../../utils/portable-text";
+
+type Props = BlockProps;
+
+const { node } = Astro.props;
+const isH2 = node?.style === "h2";
+const isQuote = node?.style === "blockquote";
+---
+
+{
+	isQuote ? (
+		<Quote node={{ blocks: [node] }} />
+	) : isH2 ? (
+		<h2 id={headingId(node)}>
+			<span class="hash" aria-hidden="true">##</span>
+			<slot />
+		</h2>
+	) : (
+		<Block {...Astro.props}>
+			<slot />
+		</Block>
+	)
+}

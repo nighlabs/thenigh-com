@@ -1,0 +1,84 @@
+---
+/**
+ * Photo gallery: the Photos collection, a page at a time (`?page=N`), with
+ * a lightbox over the photos on the page.
+ * Title and intro: the "photos" entry in Pages.
+ */
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import PhotoMosaic from "../components/PhotoMosaic.astro";
+import Lightbox from "../components/Lightbox.astro";
+import Pager from "../components/Pager.astro";
+import { listPhotos } from "../utils/photos";
+import { pageHref, pageParam } from "../utils/posts";
+import { getPageText } from "../utils/site-content";
+
+const page = pageParam(Astro.url);
+if (page === null) return Astro.rewrite("/404");
+
+const [{ photos, hasMore }, text] = await Promise.all([
+	listPhotos(Astro.cache, undefined, page),
+	getPageText("photos", Astro.cache),
+]);
+if (page > 1 && photos.length === 0) return Astro.rewrite("/404");
+// There is no cheap total, so the count shows only when everything is on this page
+const count = page === 1 && !hasMore ? photos.length : null;
+---
+
+<Base
+	title={page > 1 ? `Photos · page ${page}` : "Photos"}
+	description={text.intro}
+	canonical={new URL(pageHref("/photos", page), Astro.site ?? Astro.url).href}
+>
+	<PageHead command="ls ~/darkroom" title={text.title} description={text.intro}>
+		<p class="count">{count === null ? `page ${page}` : `${count} ${count === 1 ? "photo" : "photos"}`}</p>
+	</PageHead>
+
+	<section class="gallery" aria-label="Gallery">
+		<div class="wrap">
+			{
+				photos.length > 0 ? (
+					<PhotoMosaic photos={photos} big="featured" lightbox />
+				) : (
+					<p class="empty">No photos yet.</p>
+				)
+			}
+		</div>
+		<Pager
+			page={page}
+			hasMore={hasMore}
+			href={(n) => pageHref("/photos", n)}
+			label="photos"
+			previous="previous"
+			next="next"
+		/>
+	</section>
+
+	<Lightbox />
+</Base>
+
+<style>
+	.count {
+		margin: 28px 0 0;
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	.gallery {
+		padding: 56px 0 112px;
+		background: var(--bg-band);
+	}
+
+	.empty {
+		margin: 0;
+		font-family: var(--font-code);
+		color: var(--muted);
+	}
+
+	@media (max-width: 720px) {
+		.gallery {
+			padding: 32px 0 72px;
+		}
+	}
+</style>

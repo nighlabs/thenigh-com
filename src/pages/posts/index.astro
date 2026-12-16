@@ -1,0 +1,44 @@
+---
+/** All posts, from every path, on the section template. Title and intro: the "posts" entry in Pages. */
+import { getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostArchive from "../../components/PostArchive.astro";
+import { listPosts, pageHref, pageParam } from "../../utils/posts";
+import { getPageText } from "../../utils/site-content";
+import { links, sections } from "../../theme.config";
+
+const page = pageParam(Astro.url);
+if (page === null) return Astro.rewrite("/404");
+
+const [{ data: categories, cacheHint }, { listings, hasMore }, text] = await Promise.all([
+	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	listPosts(undefined, Astro.cache, undefined, page),
+	getPageText("posts", Astro.cache),
+]);
+if (page > 1 && listings.length === 0) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const others = sections.map((s) => ({
+	label: categories.find((t) => t.slug === s.slug)?.label ?? s.label,
+	href: `/${s.slug}`,
+	command: `cd ~/${s.slug}`,
+}));
+---
+
+<Base
+	title={page > 1 ? `${text.title} · page ${page}` : text.title}
+	description={text.intro}
+	canonical={new URL(pageHref("/posts", page), Astro.site ?? Astro.url).href}
+>
+	<PostArchive
+		command="ls -t ~/*/"
+		title={text.title}
+		description={text.intro}
+		rssHref={links.rss}
+		listings={listings}
+		page={page}
+		hasMore={hasMore}
+		pageHref={(n) => pageHref("/posts", n)}
+		others={others}
+	/>
+</Base>

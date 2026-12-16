@@ -1,0 +1,76 @@
+---
+/**
+ * Code block: filename bar, copy button, light syntax colouring.
+ * Replaces EmDash's default `code` renderer in post bodies.
+ */
+import { highlight } from "../../utils/highlight";
+
+interface Props {
+	node: { _type: "code"; _key: string; code: string; language?: string; filename?: string };
+}
+
+const { node } = Astro.props;
+if (!node?.code) return null;
+
+const { code, language, filename } = node;
+const label = filename || language || "code";
+---
+
+<figure class="codeblock" data-codeblock>
+	<figcaption class="codeblock__bar">
+		<span>{label}</span>
+		<span class="codeblock__actions">
+			{/* Shown and announced after a copy. Outside the button: a live region inside one isn't reliably read out */}
+			<span class="codeblock__status" role="status" data-copy-status></span>
+			<button type="button" class="codeblock__copy" data-copy aria-label={`Copy ${label}`}>
+				copy
+			</button>
+		</span>
+	</figcaption>
+	<pre
+		class:list={["codeblock__pre", language && `language-${language}`]}
+		tabindex="0"
+		aria-label={`Code: ${label}`}><code set:html={highlight(code, language)} /></pre>
+</figure>
+
+<script>
+	// One delegated listener covers every code block on the page.
+	const timers = new WeakMap<Element, number>();
+	let lastMessage = "";
+
+	function report(status: Element | null | undefined, message: string) {
+		if (!status) return;
+		window.clearTimeout(timers.get(status));
+		// VoiceOver skips a message identical to the last one; an invisible space makes it differ
+		if (message === lastMessage) message += "\u00A0";
+		lastMessage = message;
+		status.textContent = "";
+		requestAnimationFrame(() => (status.textContent = message));
+		timers.set(
+			status,
+			window.setTimeout(() => (status.textContent = ""), 2000),
+		);
+	}
+
+	document.addEventListener("click", async (event) => {
+		const button = (event.target as Element | null)?.closest<HTMLButtonElement>("[data-copy]");
+		if (!button) return;
+		const figure = button.closest("[data-codeblock]");
+		const pre = figure?.querySelector("pre");
+		const status = figure?.querySelector("[data-copy-status]");
+		try {
+			await navigator.clipboard.writeText(pre?.textContent ?? "");
+			report(status, "copied");
+		} catch {
+			// Clipboard refused: select the code so a keyboard copy works
+			report(status, "press ⌘C");
+			if (pre) {
+				const range = document.createRange();
+				range.selectNodeContents(pre);
+				const selection = getSelection();
+				selection?.removeAllRanges();
+				selection?.addRange(range);
+			}
+		}
+	});
+</script>

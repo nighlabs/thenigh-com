@@ -1,0 +1,324 @@
+{
+  "collections": [
+    {
+      "slug": "home_page",
+      "label": "Home page",
+      "labelSingular": "Home page",
+      "description": "The home page's words and the crew. Edit the one entry; empty fields use the theme's defaults.",
+      "supports": [
+        "revisions"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false,
+          "defaultValue": "Home page"
+        },
+        {
+          "slug": "hero_eyebrow",
+          "label": "Home hero: small line above the headline",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_headline",
+          "label": "Home hero: headline (first line)",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_ending_dark",
+          "label": "Home hero: headline ending in dark mode",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_ending_light",
+          "label": "Home hero: headline ending in light mode",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_intro",
+          "label": "Home hero: intro",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_primary_label",
+          "label": "Home hero: main button text",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_primary_link",
+          "label": "Home hero: main button link",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "defaultValue": "#latest"
+        },
+        {
+          "slug": "hero_secondary_label",
+          "label": "Home hero: second button text",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "hero_secondary_link",
+          "label": "Home hero: second button link",
+          "type": "string",
+          "required": false,
+          "unique": false,
+          "defaultValue": "#photos"
+        },
+        {
+          "slug": "crew_kicker",
+          "label": "Crew: small label",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "crew_title",
+          "label": "Crew: heading",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "crew_intro",
+          "label": "Crew: text on the home page (blank line starts a new paragraph)",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "crew",
+          "label": "Crew members",
+          "type": "repeater",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "subFields": [
+              {
+                "slug": "name",
+                "type": "string",
+                "label": "Name",
+                "required": true
+              },
+              {
+                "slug": "role",
+                "type": "string",
+                "label": "Role"
+              },
+              {
+                "slug": "photo",
+                "type": "image",
+                "label": "Photo"
+              }
+            ]
+          }
+        },
+        {
+          "slug": "latest_title",
+          "label": "Latest posts: heading",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "photos_kicker",
+          "label": "Photos: small label",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "photos_title",
+          "label": "Photos: heading",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "footer_text",
+          "label": "Footer line (every page)",
+          "type": "string",
+          "required": false,
+          "unique": false
+        }
+      ]
+    },
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "search",
+        "seo"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "intro",
+          "label": "Intro (under the title)",
+          "type": "text",
+          "required": false,
+          "unique": false
+        }
+      ]
+    },
+    {
+      "slug": "photos",
+      "label": "Photos",
+      "labelSingular": "Photo",
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "image",
+          "label": "Image",
+          "type": "image",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "place",
+          "label": "Place",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "taken_at",
+          "label": "Date taken",
+          "type": "datetime",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "caption",
+          "label": "Caption",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "featured",
+          "label": "Featured (large home tile)",
+          "type": "boolean",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "use_on_site",
+          "label": "Use on site",
+          "type": "multiSelect",
+          "required": false,
+          "unique": false,
+          "validation": {
+            "options": [
+              "Home hero (dark)",
+              "Home hero (light)",
+              "Post banner fallback (dark)",
+              "Post banner fallback (light)",
+              "404 page (dark)",
+              "404 page (light)"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "posts",
+      "label": "Posts",
+      "labelSingular": "Post",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "scheduling",
+        "search",
+        "seo"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt (dek)",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "banner",
+          "label": "Banner",
+          "type": "image",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "banner_caption",
+          "label": "Banner caption",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "required": false,
+          "unique": false
+        }
+      ]
+    }
+  ],
+  "version": "6665b890ac61da08"
+}

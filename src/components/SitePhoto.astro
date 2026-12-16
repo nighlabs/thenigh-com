@@ -1,0 +1,29 @@
+---
+/**
+ * Renders a SitePhoto: a photo from the media library, cropped by its focal
+ * point. Lazy unless `priority`; a lazy image hidden with display:none is
+ * never fetched.
+ */
+import { Image } from "emdash/ui";
+import type { SitePhoto } from "../utils/site-content";
+
+interface Props {
+	photo: SitePhoto;
+	sizes: string;
+	/** Override the photo's alt text, e.g. "" where it's decoration */
+	alt?: string;
+	priority?: boolean;
+	class?: string;
+}
+
+const { photo, sizes, alt, priority = false, class: className } = Astro.props;
+---
+
+<Image
+	image={photo.image}
+	alt={alt ?? photo.alt}
+	sizes={sizes}
+	formats={["avif", "webp"]}
+	priority={priority}
+	class={className}
+/>

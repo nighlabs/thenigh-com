@@ -1,0 +1,163 @@
+---
+/**
+ * Photo grid: large tiles span 2×2, captions sit on the photo.
+ *
+ * - `big="first"` (home): only the first photo is large.
+ * - `big="featured"` (gallery): every photo marked featured is large.
+ * - `lightbox`: tiles open the Lightbox; each carries a <template> with the
+ *   full-size image, which the browser only loads once it's opened. Without
+ *   JS the tile links to a large copy of the photo (never the uploaded
+ *   original). Otherwise tiles link to /photos.
+ */
+import { Image } from "emdash/ui";
+import { formatDate } from "../utils/locale";
+import { photoMeta, takenAt, type PhotoEntry } from "../utils/photos";
+import { mediaKey, sizedMediaUrl } from "../utils/media";
+
+interface Props {
+	photos: PhotoEntry[];
+	big?: "first" | "featured";
+	lightbox?: boolean;
+}
+
+const { photos, big = "first", lightbox = false } = Astro.props;
+
+const isBig = (photo: PhotoEntry, i: number) => (big === "first" ? i === 0 : !!photo.data.featured);
+
+function largeUrl(photo: PhotoEntry): string {
+	const key = mediaKey(photo.data.image);
+	if (key) return sizedMediaUrl(key, 2400);
+	return (photo.data.image as { src?: string } | null)?.src ?? "/photos";
+}
+
+const monthYear = (d: Date) => formatDate(d, "long").replace(/\s\d{1,2},/, "");
+---
+
+<ul class="mosaic" data-mosaic>
+	{
+		photos.map((photo, i) => {
+			const large = isBig(photo, i);
+			const meta = photoMeta(photo);
+			return (
+				<li class:list={["tile", { "tile--big": large }]} id={lightbox ? `photo-${photo.id}` : undefined}>
+					<a
+						href={lightbox ? largeUrl(photo) : `/photos#photo-${photo.id}`}
+						class="tile__link"
+						data-lightbox-index={lightbox ? i : undefined}
+					>
+						<Image
+							image={photo.data.image}
+							sizes={
+								large
+									? "(min-width: 1240px) 580px, (min-width: 720px) 66vw, 100vw"
+									: "(min-width: 1240px) 290px, (min-width: 720px) 33vw, 100vw"
+							}
+							formats={["avif", "webp"]}
+							class="tile__img"
+						/>
+						<span class="tile__caption">
+							{photo.data.title}
+							{meta && <span class="tile__meta"> · {meta}</span>}
+						</span>
+					</a>
+					{lightbox && (
+						<template data-lightbox-item>
+							<Image
+								image={photo.data.image}
+								sizes="100vw"
+								formats={["avif", "webp"]}
+								class="lightbox__img"
+							/>
+							<p class="lightbox__title">{photo.data.title}</p>
+							<p class="lightbox__meta">
+								{[meta, takenAt(photo) && monthYear(takenAt(photo)!)]
+									.filter(Boolean)
+									.join(" · ")}
+							</p>
+						</template>
+					)}
+				</li>
+			);
+		})
+	}
+</ul>
+
+<style>
+	.mosaic {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		grid-auto-rows: 220px;
+		grid-auto-flow: dense;
+		gap: 14px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tile--big {
+		grid-column: span 2;
+		grid-row: span 2;
+	}
+
+	.tile__link {
+		position: relative;
+		display: block;
+		height: 100%;
+		overflow: hidden;
+		border-radius: var(--radius-tile);
+		background: var(--surface);
+		color: #e9ecdf;
+	}
+
+	.tile__link:hover,
+	.tile__link:focus-visible {
+		color: #ffffff;
+	}
+
+	.tile__link :global(.tile__img) {
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		object-fit: cover;
+		transition: scale 400ms ease;
+	}
+
+	.tile__link:hover :global(.tile__img) {
+		scale: 1.03;
+	}
+
+	/* On the photo in both modes, so fixed light-on-dark */
+	.tile__caption {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 28px 16px 12px;
+		background: linear-gradient(180deg, rgb(8 11 9 / 0), rgb(8 11 9 / 0.85));
+		font-size: 13px;
+	}
+
+	.tile--big .tile__caption {
+		padding: 40px 20px 16px;
+		background: linear-gradient(180deg, rgb(8 11 9 / 0), rgb(8 11 9 / 0.9));
+		font-size: 14px;
+	}
+
+	.tile__meta {
+		font-family: var(--font-code);
+		font-size: 11px;
+		color: #b4bdae;
+	}
+
+	.tile--big .tile__meta {
+		font-size: 12px;
+	}
+
+	@media (max-width: 720px) {
+		.mosaic {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.tile--big {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

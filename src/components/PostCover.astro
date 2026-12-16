@@ -1,0 +1,140 @@
+---
+/**
+ * A post's cover on listings: its banner photo, or a generated cover drawn
+ * in CSS: a grid, `~/<section>/` in faint
+ * mono, the slug in large accent mono with a faint `.md`, tags at the bottom.
+ */
+import { Image } from "emdash/ui";
+import type { PostListing } from "../utils/posts";
+
+interface Props {
+	listing: PostListing;
+	size?: "lg" | "sm";
+	sizes?: string;
+	class?: string;
+}
+
+const { listing, size = "sm", sizes, class: className } = Astro.props;
+const { post, section, tags } = listing;
+const banner = post.data.banner;
+---
+
+<span class:list={["cover", `cover--${size}`, className]}>
+	{
+		banner ? (
+			<Image
+				image={banner}
+				alt=""
+				sizes={sizes ?? (size === "lg" ? "(min-width: 1240px) 620px, 100vw" : "(min-width: 1240px) 400px, 100vw")}
+				formats={["avif", "webp"]}
+				class="cover__img"
+			/>
+		) : (
+			<span class="cover__gen" aria-hidden="true">
+				<span class="cover__path">~/{section?.slug ?? "posts"}/</span>
+				<span class="cover__slug">
+					{post.id}
+					<span class="cover__ext">.md</span>
+				</span>
+				{size === "lg" && tags.length > 0 && (
+					<span class="cover__tags">
+						{tags.map((t) => (
+							<span>#{t.slug}</span>
+						))}
+					</span>
+				)}
+			</span>
+		)
+	}
+</span>
+
+<style>
+	.cover {
+		position: relative;
+		display: block;
+		overflow: hidden;
+	}
+
+	.cover :global(.cover__img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.cover__gen {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		background-color: var(--surface-sunk);
+		background-image:
+			linear-gradient(var(--cover-grid) 1px, transparent 1px),
+			linear-gradient(90deg, var(--cover-grid) 1px, transparent 1px);
+		background-size: 28px 28px;
+		background-position: -1px -1px;
+		font-family: var(--font-code);
+	}
+
+	.cover__path {
+		color: var(--faint);
+	}
+
+	.cover__slug {
+		font-weight: 500;
+		color: var(--accent);
+		letter-spacing: -0.02em;
+		/* Breaks after the hyphens, the way the mockups set it */
+		overflow-wrap: anywhere;
+		hyphens: none;
+	}
+
+	.cover__ext {
+		color: var(--faint);
+	}
+
+	.cover__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	.cover--lg .cover__gen {
+		padding: 28px 30px;
+	}
+
+	.cover--lg .cover__path {
+		font-size: 13px;
+	}
+
+	.cover--lg .cover__slug {
+		max-width: 15ch;
+		font-size: 34px;
+		line-height: 1.15;
+	}
+
+	.cover--sm .cover__gen {
+		padding: 18px 20px;
+	}
+
+	.cover--sm .cover__path {
+		font-size: 11px;
+	}
+
+	.cover--sm .cover__slug {
+		max-width: 14ch;
+		font-size: 20px;
+		line-height: 1.2;
+	}
+
+	@media (max-width: 720px) {
+		.cover--lg .cover__slug {
+			font-size: 26px;
+		}
+	}
+</style>

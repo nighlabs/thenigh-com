@@ -1,0 +1,123 @@
+/*
+  thenigh.com design tokens.
+
+  Each token carries both modes as light-dark(<light>, <dark>). The mode is
+  chosen by color-scheme, which :root[data-theme] pins. The inline script in
+  Base.astro sets data-theme before first paint, from localStorage or else
+  prefers-color-scheme. Without JS, color-scheme stays "light dark" and the
+  tokens follow the OS.
+
+  These declarations are unlayered, so they beat the starter defaults in
+  tokens.css (@layer base). The --color-* aliases at the bottom keep
+  EmDash's own components (search, widgets) on this palette.
+*/
+
+:root {
+	color-scheme: light dark;
+
+	/* Surfaces */
+	--bg: light-dark(#f3f4f1, #0c100d);
+	--bg-band: light-dark(#e9ecef, #080b09);
+	--surface: light-dark(#ffffff, #131915);
+	--surface-sunk: light-dark(#f7f8fa, #0f1411);
+	--surface-code-inline: light-dark(#eef1f4, #1a211c);
+
+	/* Lines */
+	--border: light-dark(#d9dde2, #242d26);
+	--border-soft: light-dark(#d9dde2, #1c231e);
+	--rail: light-dark(#c9d0d8, #2a352c);
+	--border-strong: light-dark(#b9c1ca, #2f3a31);
+	--border-hover: light-dark(#9aa6b2, #3a4a3c);
+
+	/* Text */
+	--text: light-dark(#1b2026, #e9ecdf);
+	--heading: light-dark(#12161b, #f4f5ee);
+	--text-body: light-dark(#3a434d, #c2cab8);
+	--text-prose: light-dark(#2f3740, #cfd6c5);
+	--text-soft: light-dark(#46505b, #b4bdae);
+	--muted: light-dark(#5b6672, #9aa695);
+	--faint: light-dark(#6b7580, #75816f);
+	--node: light-dark(#8a96a3, #6f7d6c);
+	/* Nav links and code text; secondary table and TOC text */
+	--text-nav: light-dark(#2b323a, #d6dccb);
+	--text-secondary: light-dark(#4d5762, #a9b3a3);
+	/* Walkway planks, and the generated-cover grid lines */
+	--walkway-plank: light-dark(#d3d9e0, #1f2822);
+	--cover-grid: light-dark(#e3e7ec, #1a211c);
+
+	/* The one accent per mode: lamp gold after dark, bridge blue by day */
+	--accent: light-dark(#255d9e, #e6c66e);
+	--accent-hover: light-dark(#1b4677, #f3dc9a);
+	--on-accent: light-dark(#ffffff, #14170f);
+	--glow: light-dark(rgb(37 93 158 / 0.35), rgb(230 198 110 / 0.55));
+
+	/* Code */
+	--syntax-keyword: light-dark(#7a3e9d, #7fa7d6);
+	--syntax-string: light-dark(#3d7a2a, #b9d08a);
+
+	/* Type */
+	--font-sans: var(--font-body), system-ui, sans-serif;
+	--font-display: var(--font-heading), system-ui, sans-serif;
+	--font-code: var(--font-mono), ui-monospace, monospace;
+
+	/* Layout */
+	--container: 1240px;
+	--gutter: 40px;
+	--header-h: 76px;
+	--radius-feature: 22px;
+	--radius-card: 18px;
+	--radius-tile: 14px;
+	--radius-pill: 999px;
+
+	/* Starter aliases, so EmDash UI components pick up the palette */
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-fill: var(--surface-code-inline);
+	--color-fill-strong: var(--border);
+	--color-text: var(--text);
+	--color-text-secondary: var(--text-body);
+	--color-muted: var(--muted);
+	--color-border: var(--border);
+	--color-border-subtle: var(--border-soft);
+	--color-border-strong: var(--border-strong);
+	--color-brand: var(--accent);
+	--color-brand-hover: var(--accent-hover);
+	--color-on-brand: var(--on-accent);
+	--font-weight-heading: 600;
+	--font-weight-display: 600;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+@media (max-width: 720px) {
+	:root {
+		--gutter: 20px;
+	}
+}
+
+/*
+  Mode-only content, e.g. the per-mode default banner photo.
+  .only-dark / .only-light hide the other mode's element.
+*/
+:root[data-theme="light"] .only-dark,
+:root[data-theme="dark"] .only-light {
+	display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .only-light {
+		display: none;
+	}
+}
+
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) .only-dark {
+		display: none;
+	}
+}

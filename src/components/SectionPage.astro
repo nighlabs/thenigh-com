@@ -1,0 +1,81 @@
+---
+/**
+ * Section archive (/projects, /electronics, /open-source), rendered by the
+ * /[slug] route, which loads the posts (it has to answer 404 for a page past
+ * the end). `?tag=<slug>` filters to one tag within the section.
+ */
+import { getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../layouts/Base.astro";
+import PostArchive, { type Filter } from "./PostArchive.astro";
+import { pageHref, topTags, type PostPage } from "../utils/posts";
+import { sections } from "../theme.config";
+
+interface Props {
+	section: (typeof sections)[number];
+	/** The active tag filter, if any */
+	tag: string | null;
+	page: number;
+	/** The section's newest posts, whatever the filter or page: the source of the tag chips */
+	newest: PostPage;
+	/** The posts to show */
+	posts: PostPage;
+}
+
+const { section: config, tag, page, newest, posts } = Astro.props;
+const { listings, hasMore } = posts;
+const slug = config.slug;
+
+const { data: terms, cacheHint } = await getTaxonomyTermsWithCacheHint("category");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const term = terms.find((t) => t.slug === slug);
+const title = term?.label ?? config.label;
+
+// "all" plus the most used tags among the newest posts (and the active one, if it isn't among them)
+const chipTags = topTags(newest.listings, 5);
+if (tag && !chipTags.some((t) => t.slug === tag)) chipTags.push({ slug: tag, label: tag });
+const filters: Filter[] = [
+	{ label: "all", href: `/${slug}`, current: !tag },
+	...chipTags.map((t) => ({
+		label: `#${t.slug}`,
+		href: `/${slug}?tag=${encodeURIComponent(t.slug)}`,
+		current: t.slug === tag,
+	})),
+];
+
+const others = sections
+	.filter((s) => s.slug !== slug)
+	.map((s) => ({
+		label: terms.find((t) => t.slug === s.slug)?.label ?? s.label,
+		href: `/${s.slug}`,
+		command: `cd ../${s.slug}`,
+	}));
+---
+
+<Base
+	title={[title, tag && `#${tag}`, page > 1 && `page ${page}`].filter(Boolean).join(" · ")}
+	description={term?.description}
+	canonical={new URL(pageHref(`/${slug}`, page), Astro.site ?? Astro.url).href}
+	section={`/${slug}`}
+>
+	<link
+		slot="head"
+		rel="alternate"
+		type="application/rss+xml"
+		title={`${title} RSS Feed`}
+		href={`/${slug}/rss.xml`}
+	/>
+	<PostArchive
+		command={`cd ${slug} && ls -t${tag ? ` | grep '#${tag}'` : ""}`}
+		title={title}
+		description={term?.description}
+		filters={filters}
+		rssHref={`/${slug}/rss.xml`}
+		listings={listings}
+		page={page}
+		hasMore={hasMore}
+		pageHref={(n) => pageHref(`/${slug}`, n, tag ? { tag } : undefined)}
+		total={tag ? undefined : term?.count}
+		emptyText={tag ? `No posts tagged #${tag} here yet.` : undefined}
+		others={others}
+	/>
+</Base>

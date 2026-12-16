@@ -1,0 +1,319 @@
+/*
+  Long-form article text in posts.
+  Scoped to .prose; the renderers live in src/components/prose/.
+*/
+
+.prose {
+	font-size: 18px;
+	line-height: 1.75;
+	color: var(--text-prose);
+	overflow-wrap: break-word;
+}
+
+.prose > :first-child {
+	margin-top: 0;
+}
+
+.prose p {
+	margin: 0 0 22px;
+}
+
+.prose :is(strong, b) {
+	color: var(--heading);
+	font-weight: 600;
+}
+
+/* Links in running text need more than colour to stand out (WCAG 1.4.1) */
+.prose a {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+	text-underline-offset: 0.2em;
+}
+
+.prose a:hover {
+	text-decoration-color: currentColor;
+}
+
+/* Headings */
+.prose h2 {
+	margin: 48px 0 18px;
+	font-size: 30px;
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+	scroll-margin-top: 24px;
+}
+
+.prose h2 .hash {
+	margin-right: 10px;
+	font-family: var(--font-code);
+	font-size: 0.7em;
+	font-weight: 500;
+	color: var(--accent);
+}
+
+.prose h3 {
+	margin: 36px 0 14px;
+	font-size: 22px;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+}
+
+.prose h4 {
+	margin: 28px 0 10px;
+	font-size: 18px;
+}
+
+/* Inline code chips */
+.prose :not(pre) > code {
+	padding: 1px 6px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--surface-code-inline);
+	font-family: var(--font-code);
+	font-size: 0.88em;
+}
+
+/* Code blocks */
+.prose .codeblock {
+	margin: 0 0 28px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-tile);
+	background: var(--surface-sunk);
+}
+
+.prose .codeblock__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--border);
+	font-family: var(--font-code);
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--muted);
+}
+
+.prose .codeblock__actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.prose .codeblock__status {
+	color: var(--accent);
+}
+
+.prose .codeblock__copy {
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-body);
+	font-family: var(--font-code);
+	font-size: 12px;
+	cursor: pointer;
+	transition:
+		border-color 150ms ease,
+		color 150ms ease;
+}
+
+.prose .codeblock__copy:hover {
+	border-color: var(--border-hover);
+	color: var(--heading);
+}
+
+.prose .codeblock__pre {
+	margin: 0;
+	padding: 18px 20px;
+	overflow-x: auto;
+	font-family: var(--font-code);
+	font-size: 14px;
+	line-height: 1.7;
+	color: var(--text-nav);
+	tab-size: 2;
+}
+
+.prose .codeblock__pre:focus-visible {
+	outline-offset: -2px;
+}
+
+.prose .codeblock code {
+	font: inherit;
+}
+
+.prose .tok-k {
+	color: var(--syntax-keyword);
+}
+
+.prose .tok-s {
+	color: var(--syntax-string);
+}
+
+.prose .tok-c {
+	color: var(--faint);
+	font-style: italic;
+}
+
+/* Tables: a bordered, rounded box */
+.prose .emdash-table-wrapper {
+	margin: 0 0 28px;
+	overflow-x: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-tile);
+}
+
+/* EmDash's table CSS is scoped: Astro adds its cid attribute to every
+   element in the selector, so its grid borders and striped rows outrank
+   any reasonable selector here. The few declarations that undo them use
+   !important; everything else wins on normal specificity. */
+.prose .emdash-table-wrapper table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.prose .emdash-table-wrapper :is(th, td) {
+	padding: 12px 16px;
+	border: 0 !important;
+	text-align: left;
+	vertical-align: top;
+}
+
+.prose .emdash-table-wrapper :is(th, td) p {
+	margin: 0;
+}
+
+.prose .emdash-table-wrapper th {
+	background: var(--surface) !important;
+	font-family: var(--font-code);
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.prose .emdash-table-wrapper .emdash-table tbody tr:nth-child(n) {
+	border-top: 1px solid var(--border);
+	background: transparent !important;
+}
+
+.prose .emdash-table-wrapper .emdash-table tbody tr:first-child:not(:has(th)) {
+	border-top: 0;
+}
+
+.prose .emdash-table-wrapper thead + tbody tr:first-child {
+	border-top: 1px solid var(--border);
+}
+
+.prose .emdash-table-wrapper td + td {
+	color: var(--text-secondary);
+}
+
+/* Note callout */
+.prose .callout {
+	display: flex;
+	gap: 14px;
+	margin: 0 0 28px;
+	padding: 18px 20px;
+	border: 1px solid var(--rail);
+	border-radius: var(--radius-tile);
+	background: var(--surface);
+	font-size: 16px;
+	line-height: 1.6;
+	color: var(--text-body);
+}
+
+.prose .callout__icon {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin-top: 3px;
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.prose .callout__label {
+	color: var(--heading);
+}
+
+.prose .callout__body > p:first-of-type {
+	display: inline;
+}
+
+.prose .callout__body p {
+	margin: 0;
+}
+
+.prose .callout__body p + p {
+	margin-top: 12px;
+}
+
+/* Plain quotes */
+.prose blockquote {
+	margin: 0 0 28px;
+	padding-left: 20px;
+	border-left: 2px solid var(--rail);
+	color: var(--text-soft);
+}
+
+.prose blockquote p:last-child {
+	margin-bottom: 0;
+}
+
+/* Lists */
+.prose :is(ul, ol) {
+	margin: 0 0 22px;
+	padding-left: 1.4em;
+}
+
+.prose li {
+	margin: 0 0 8px;
+	padding-left: 0.2em;
+}
+
+.prose li::marker {
+	color: var(--muted);
+}
+
+.prose li > :is(ul, ol) {
+	margin: 8px 0 0;
+}
+
+/* Media */
+.prose .emdash-image {
+	margin: 0 0 28px;
+}
+
+.prose .emdash-image img {
+	border-radius: var(--radius-tile);
+}
+
+.prose .emdash-image figcaption {
+	margin-top: 10px;
+	font-family: var(--font-code);
+	font-size: 12px;
+	color: var(--muted);
+	text-align: left;
+}
+
+.prose hr {
+	height: 1px;
+	margin: 40px 0;
+	border: 0;
+	background: var(--border-soft);
+}
+
+@media (max-width: 720px) {
+	.prose h2 {
+		font-size: 26px;
+	}
+}

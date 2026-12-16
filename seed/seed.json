@@ -1,0 +1,1305 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "thenigh.com",
+		"description": "A field notebook: tech projects, home electronics, open source and photos.",
+		"author": "thenigh.com"
+	},
+	"settings": {
+		"title": "thenigh.com",
+		"tagline": "A field notebook for tech projects, home electronics and open source."
+	},
+	"collections": [
+		{
+			"slug": "posts",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"urlPattern": "/posts/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"scheduling",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt (dek)",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "banner",
+					"label": "Banner",
+					"type": "image"
+				},
+				{
+					"slug": "banner_caption",
+					"label": "Banner caption",
+					"type": "string"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "photos",
+			"label": "Photos",
+			"labelSingular": "Photo",
+			"supports": [
+				"drafts",
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "image",
+					"label": "Image",
+					"type": "image",
+					"required": true
+				},
+				{
+					"slug": "place",
+					"label": "Place",
+					"type": "string"
+				},
+				{
+					"slug": "taken_at",
+					"label": "Date taken",
+					"type": "datetime"
+				},
+				{
+					"slug": "caption",
+					"label": "Caption",
+					"type": "text"
+				},
+				{
+					"slug": "featured",
+					"label": "Featured (large home tile)",
+					"type": "boolean",
+					"required": true,
+					"defaultValue": false
+				},
+				{
+					"slug": "use_on_site",
+					"label": "Use on site",
+					"type": "multiSelect",
+					"validation": {
+						"options": [
+							"Home hero (dark)",
+							"Home hero (light)",
+							"Post banner fallback (dark)",
+							"Post banner fallback (light)",
+							"404 page (dark)",
+							"404 page (light)"
+						]
+					}
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "intro",
+					"label": "Intro (under the title)",
+					"type": "text"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "home_page",
+			"label": "Home page",
+			"labelSingular": "Home page",
+			"description": "The home page's words and the crew. Edit the one entry; empty fields use the theme's defaults.",
+			"supports": [
+				"revisions"
+			],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"defaultValue": "Home page"
+				},
+				{
+					"slug": "hero_eyebrow",
+					"label": "Home hero: small line above the headline",
+					"type": "string"
+				},
+				{
+					"slug": "hero_headline",
+					"label": "Home hero: headline (first line)",
+					"type": "string"
+				},
+				{
+					"slug": "hero_ending_dark",
+					"label": "Home hero: headline ending in dark mode",
+					"type": "string"
+				},
+				{
+					"slug": "hero_ending_light",
+					"label": "Home hero: headline ending in light mode",
+					"type": "string"
+				},
+				{
+					"slug": "hero_intro",
+					"label": "Home hero: intro",
+					"type": "text"
+				},
+				{
+					"slug": "hero_primary_label",
+					"label": "Home hero: main button text",
+					"type": "string"
+				},
+				{
+					"slug": "hero_primary_link",
+					"label": "Home hero: main button link",
+					"type": "string",
+					"defaultValue": "#latest"
+				},
+				{
+					"slug": "hero_secondary_label",
+					"label": "Home hero: second button text",
+					"type": "string"
+				},
+				{
+					"slug": "hero_secondary_link",
+					"label": "Home hero: second button link",
+					"type": "string",
+					"defaultValue": "#photos"
+				},
+				{
+					"slug": "crew_kicker",
+					"label": "Crew: small label",
+					"type": "string"
+				},
+				{
+					"slug": "crew_title",
+					"label": "Crew: heading",
+					"type": "string"
+				},
+				{
+					"slug": "crew_intro",
+					"label": "Crew: text on the home page (blank line starts a new paragraph)",
+					"type": "text"
+				},
+				{
+					"slug": "crew",
+					"label": "Crew members",
+					"type": "repeater",
+					"validation": {
+						"subFields": [
+							{
+								"slug": "name",
+								"label": "Name",
+								"type": "string",
+								"required": true
+							},
+							{
+								"slug": "role",
+								"label": "Role",
+								"type": "string"
+							},
+							{
+								"slug": "photo",
+								"label": "Photo",
+								"type": "image"
+							}
+						]
+					}
+				},
+				{
+					"slug": "latest_title",
+					"label": "Latest posts: heading",
+					"type": "string"
+				},
+				{
+					"slug": "photos_kicker",
+					"label": "Photos: small label",
+					"type": "string"
+				},
+				{
+					"slug": "photos_title",
+					"label": "Photos: heading",
+					"type": "string"
+				},
+				{
+					"slug": "footer_text",
+					"label": "Footer line (every page)",
+					"type": "string"
+				}
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Sections",
+			"labelSingular": "Section",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "projects",
+					"label": "Tech projects",
+					"description": "Homelab, local LLMs, self-hosting and the scripts that hold it together."
+				},
+				{
+					"slug": "electronics",
+					"label": "Home electronics",
+					"description": "Builds, retrofits and teardowns — the soldering-iron side of the house."
+				},
+				{
+					"slug": "open-source",
+					"label": "Open source",
+					"description": "Tools I’m trying, projects I’m poking at and what I learn along the way."
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "homelab",
+					"label": "homelab"
+				},
+				{
+					"slug": "llm",
+					"label": "llm"
+				},
+				{
+					"slug": "kubernetes",
+					"label": "kubernetes"
+				},
+				{
+					"slug": "self-hosting",
+					"label": "self-hosting"
+				},
+				{
+					"slug": "emdash",
+					"label": "emdash"
+				},
+				{
+					"slug": "astro",
+					"label": "astro"
+				},
+				{
+					"slug": "cloudflare",
+					"label": "cloudflare"
+				},
+				{
+					"slug": "this-site",
+					"label": "this-site"
+				},
+				{
+					"slug": "esp32",
+					"label": "esp32"
+				},
+				{
+					"slug": "home-assistant",
+					"label": "home-assistant"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "byline-author",
+			"slug": "author",
+			"displayName": "Author"
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Primary navigation",
+			"items": [
+				{
+					"type": "custom",
+					"label": "Projects",
+					"url": "/projects"
+				},
+				{
+					"type": "custom",
+					"label": "Electronics",
+					"url": "/electronics"
+				},
+				{
+					"type": "custom",
+					"label": "Open source",
+					"url": "/open-source"
+				},
+				{
+					"type": "custom",
+					"label": "Photos",
+					"url": "/photos"
+				},
+				{
+					"type": "custom",
+					"label": "About",
+					"url": "/about"
+				}
+			]
+		}
+	],
+	"content": {
+		"posts": [
+			{
+				"id": "post-one",
+				"slug": "sample-post-one",
+				"status": "published",
+				"data": {
+					"title": "Sample post one",
+					"excerpt": "Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k2",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k1",
+									"text": "Aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k4",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k3",
+									"text": "Aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud."
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k6",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k5",
+									"text": "Exercitation ullamco laboris nisi aliquip ex"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k8",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k7",
+									"text": "Ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur lorem ipsum dolor sit amet."
+								}
+							]
+						},
+						{
+							"_type": "code",
+							"_key": "k9",
+							"code": "// sample code\nconst answer = 42;\nconsole.log(\"lorem ipsum\", answer);",
+							"language": "javascript",
+							"filename": "sample.js"
+						},
+						{
+							"_type": "block",
+							"_key": "k11",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k10",
+									"text": "Consectetur adipiscing elit sed do"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k15",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k13",
+									"text": "Eiusmod"
+								},
+								{
+									"_type": "span",
+									"_key": "k12",
+									"text": "Tempor",
+									"marks": [
+										"code"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "k14",
+									"text": " incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit."
+								}
+							]
+						},
+						{
+							"_type": "table",
+							"_key": "k19",
+							"hasHeaderRow": true,
+							"rows": [
+								{
+									"_type": "tableRow",
+									"_key": "k20",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k22",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k21",
+													"text": "Voluptate velit esse"
+												}
+											],
+											"isHeader": true
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k24",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k23",
+													"text": "Cillum fugiat"
+												}
+											],
+											"isHeader": true
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k25",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k27",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k26",
+													"text": "Nulla"
+												}
+											]
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k30",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k28",
+													"text": "Pariatur lorem"
+												},
+												{
+													"_type": "span",
+													"_key": "k16",
+													"text": "Ipsum",
+													"marks": [
+														"code"
+													]
+												},
+												{
+													"_type": "span",
+													"_key": "k29",
+													"text": " dolor"
+												}
+											]
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k31",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k33",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k32",
+													"text": "Sit amet consectetur adipiscing elit sed"
+												}
+											]
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k35",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k34",
+													"text": "Do eiusmod tempor"
+												}
+											]
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k36",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k38",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k37",
+													"text": "Incididunt"
+												}
+											]
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k41",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k39",
+													"text": "Ut labore"
+												},
+												{
+													"_type": "span",
+													"_key": "k17",
+													"text": "Et",
+													"marks": [
+														"code"
+													]
+												},
+												{
+													"_type": "span",
+													"_key": "k40",
+													"text": " dolore"
+												}
+											]
+										}
+									]
+								},
+								{
+									"_type": "tableRow",
+									"_key": "k42",
+									"cells": [
+										{
+											"_type": "tableCell",
+											"_key": "k44",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k43",
+													"text": "Magna"
+												}
+											]
+										},
+										{
+											"_type": "tableCell",
+											"_key": "k46",
+											"content": [
+												{
+													"_type": "span",
+													"_key": "k45",
+													"text": "Aliqua enim ad"
+												},
+												{
+													"_type": "span",
+													"_key": "k18",
+													"text": "Minim",
+													"marks": [
+														"code"
+													]
+												}
+											]
+										}
+									]
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k50",
+							"style": "blockquote",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k47",
+									"text": "Note",
+									"marks": [
+										"strong"
+									]
+								},
+								{
+									"_type": "span",
+									"_key": "k48",
+									"text": " veniam"
+								},
+								{
+									"_type": "span",
+									"_key": "k49",
+									"text": "Quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k52",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k51",
+									"text": "Reprehenderit voluptate"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k54",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k53",
+									"text": "Velit esse cillum fugiat nulla pariatur lorem ipsum dolor"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"open-source"
+					],
+					"tag": [
+						"emdash",
+						"astro",
+						"cloudflare",
+						"this-site"
+					]
+				}
+			},
+			{
+				"id": "post-two",
+				"slug": "sample-post-two",
+				"status": "published",
+				"data": {
+					"title": "Sample post two",
+					"excerpt": "Sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k56",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k55",
+									"text": "Minim"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k58",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k57",
+									"text": "Veniam quis"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k60",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k59",
+									"text": "Nostrud"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"llm",
+						"homelab"
+					]
+				}
+			},
+			{
+				"id": "post-three",
+				"slug": "sample-post-three",
+				"status": "published",
+				"data": {
+					"title": "Sample post three",
+					"excerpt": "Exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k62",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k61",
+									"text": "Fugiat"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k64",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k63",
+									"text": "Nulla pariatur"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k66",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k65",
+									"text": "Lorem"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"homelab",
+						"llm",
+						"kubernetes"
+					]
+				}
+			},
+			{
+				"id": "post-four",
+				"slug": "a-post-with-its-own-cover-photo",
+				"status": "published",
+				"data": {
+					"title": "Sample post with its own cover photo",
+					"excerpt": "Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k68",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k67",
+									"text": "Enim"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k70",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k69",
+									"text": "Ad minim"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k72",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k71",
+									"text": "Veniam"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"electronics"
+					],
+					"tag": [
+						"home-assistant",
+						"esp32"
+					]
+				}
+			},
+			{
+				"id": "post-five",
+				"slug": "sample-post-five",
+				"status": "published",
+				"data": {
+					"title": "Sample post five",
+					"excerpt": "Quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k74",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k73",
+									"text": "Esse"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k76",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k75",
+									"text": "Cillum fugiat"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k78",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k77",
+									"text": "Nulla"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"homelab"
+					]
+				}
+			},
+			{
+				"id": "post-six",
+				"slug": "sample-post-six",
+				"status": "published",
+				"data": {
+					"title": "Sample post six",
+					"excerpt": "Pariatur lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k80",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k79",
+									"text": "Magna"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k82",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k81",
+									"text": "Aliqua enim"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k84",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k83",
+									"text": "Ad"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"self-hosting"
+					]
+				}
+			},
+			{
+				"id": "post-seven",
+				"slug": "sample-post-seven",
+				"status": "published",
+				"data": {
+					"title": "Sample post seven",
+					"excerpt": "Minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k86",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k85",
+									"text": "Voluptate"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k88",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k87",
+									"text": "Velit esse"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k90",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k89",
+									"text": "Cillum"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"homelab"
+					]
+				}
+			},
+			{
+				"id": "post-eight",
+				"slug": "sample-post-eight",
+				"status": "published",
+				"data": {
+					"title": "Sample post eight",
+					"excerpt": "Fugiat nulla pariatur lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k92",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k91",
+									"text": "Et"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k94",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k93",
+									"text": "Dolore magna"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k96",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k95",
+									"text": "Aliqua"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"llm"
+					]
+				}
+			},
+			{
+				"id": "post-nine",
+				"slug": "sample-post-nine",
+				"status": "published",
+				"data": {
+					"title": "Sample post nine",
+					"excerpt": "Enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure.",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "k98",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k97",
+									"text": "In"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k100",
+							"style": "h2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k99",
+									"text": "Reprehenderit voluptate"
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"_key": "k102",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "k101",
+									"text": "Velit"
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-author"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"projects"
+					],
+					"tag": [
+						"homelab",
+						"self-hosting"
+					]
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "page-about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "About",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "a1",
+							"style": "normal",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a2",
+									"text": "[About: who writes this site and what it covers.]"
+								}
+							]
+						}
+					]
+				}
+			}
+		],
+		"home_page": [
+			{
+				"id": "home",
+				"slug": "home",
+				"status": "published",
+				"data": {
+					"title": "Home page"
+				}
+			}
+		]
+	}
+}

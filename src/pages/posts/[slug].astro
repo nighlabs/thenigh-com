@@ -1,0 +1,621 @@
+---
+import {
+	getEmDashEntry,
+	getEmDashCollection,
+	getTermsForEntries,
+	getSeoMeta,
+	decodeSlug,
+	getSiteSettings,
+} from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import BannerImage from "../../components/BannerImage.astro";
+import { proseComponents } from "../../components/prose";
+import { formatDate } from "../../utils/locale";
+import { getReadingTime } from "../../utils/reading-time";
+import { getToc } from "../../utils/portable-text";
+import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import { getSiteContent } from "../../utils/site-content";
+import { mediaKey, sizedMediaUrl } from "../../utils/media";
+import "../../styles/prose.css";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: post, cacheHint } = await getEmDashEntry("posts", slug);
+if (!post) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+// ---- SEO --------------------------------------------------------------
+
+// The configured site URL, so links are the same whichever hostname served the page
+const origin = Astro.site?.origin ?? Astro.url.origin;
+
+// An external image is used as is; one from the media library at share-card size
+function getImageUrl(img: unknown): string | undefined {
+	if (!img || typeof img !== "object") return undefined;
+	const src = (img as { src?: unknown }).src;
+	if (typeof src === "string" && src) {
+		return src.startsWith("http") ? src : `${origin}${src}`;
+	}
+	const key = mediaKey(img);
+	return key ? `${origin}${sizedMediaUrl(key, 1200)}` : undefined;
+}
+
+const { banner: siteBanner } = await getSiteContent(Astro);
+// The post's own banner, or the site's fallback banner photo if one is set
+const ogImage = getImageUrl(post.data.banner) ?? getImageUrl(siteBanner.dark.photo?.image);
+
+const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
+const seo = getSeoMeta(post, {
+	siteTitle,
+	siteUrl: origin,
+	path: Astro.url.pathname.replace(/\/$/, ""),
+	defaultOgImage: ogImage,
+});
+
+// ---- Byline and meta ----------------------------------------------------
+
+const bylines = post.data.bylines ?? [];
+const author = bylines[0]?.byline;
+const authorName = author?.displayName ?? null;
+const authorAvatarUrl = author?.avatarStorageKey
+	? sizedMediaUrl(author.avatarStorageKey, 128)
+	: null;
+
+const readingTime = getReadingTime(post.data.content);
+const publishedAt = post.data.publishedAt ?? null;
+const tags = post.data.terms?.tag ?? [];
+const section = post.data.terms?.category?.[0] ?? null;
+const toc = getToc(post.data.content);
+
+// ---- Previous / next, in publish order ---------------------------------
+
+// One row each side of this post's publish date, rather than the whole archive.
+async function neighbour(direction: "older" | "newer") {
+	if (!publishedAt) return undefined;
+	const { entries, cacheHint: hint } = await getEmDashCollection("posts", {
+		where: { published_at: { [direction === "older" ? "lt" : "gt"]: publishedAt.toISOString() } },
+		orderBy: { published_at: direction === "older" ? "desc" : "asc" },
+		limit: 1,
+	});
+	if (Astro.cache?.enabled) Astro.cache.set(hint);
+	return entries[0];
+}
+
+const [older, newer] = await Promise.all([neighbour("older"), neighbour("newer")]);
+const neighbours = [older, newer].filter((p) => p !== undefined);
+const neighbourSections = await getTermsForEntries(
+	"posts",
+	neighbours.map((p) => p.data.id),
+	"category",
+);
+const sectionLabel = (p: (typeof neighbours)[number]) =>
+	neighbourSections.get(p.data.id)?.[0]?.label.toLowerCase();
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description}
+	image={seo.ogImage}
+	canonical={seo.canonical}
+	robots={seo.robots}
+	type="article"
+	publishedTime={publishedAt?.toISOString() ?? null}
+	modifiedTime={post.data.updatedAt.toISOString()}
+	author={authorName}
+	content={{ collection: "posts", id: post.data.id, slug }}
+	overlayHeader
+	section={section ? `/${section.slug}` : null}
+>
+	<article class="post">
+		<header class="banner">
+			<BannerImage image={post.data.banner} edit={post.edit.banner} />
+			<div class="banner__shade" aria-hidden="true"></div>
+
+			<div class="wrap banner__content">
+				<nav class="crumbs" aria-label="Breadcrumbs">
+					<ol>
+						<li>
+							<a href="/" class="crumbs__home" aria-label="Home">~</a>
+						</li>
+						{
+							section && (
+								<li>
+									<a href={`/${section.slug}`}>{section.slug}</a>
+								</li>
+							)
+						}
+					</ol>
+				</nav>
+				<h1 class="banner__title" {...post.edit.title}>{post.data.title}</h1>
+				{
+					post.data.excerpt && (
+						<p class="banner__dek" {...post.edit.excerpt}>
+							{post.data.excerpt}
+						</p>
+					)
+				}
+				<p class="byline">
+					{authorAvatarUrl && <img src={authorAvatarUrl} alt="" width="32" height="32" class="avatar" />}
+					{
+						authorName && (
+							<>
+								<span class="byline__name">{authorName}</span>
+								<span aria-hidden="true">·</span>
+							</>
+						)
+					}
+					{
+						publishedAt && (
+							<>
+								<time datetime={publishedAt.toISOString()}>
+									{formatDate(publishedAt, "long")}
+								</time>
+								<span aria-hidden="true">·</span>
+							</>
+						)
+					}
+					<span>{readingTime} min read</span>
+				</p>
+			</div>
+
+			<p class="banner__caption">
+				<span class="wrap">
+					{
+						post.data.banner ? (
+							post.data.banner_caption && (
+								<span {...post.edit.banner_caption}>{post.data.banner_caption}</span>
+							)
+						) : (
+							<>
+								<span class="only-dark">{siteBanner.dark.caption}</span>
+								<span class="only-light">{siteBanner.light.caption}</span>
+							</>
+						)
+					}
+				</span>
+			</p>
+		</header>
+
+		<div class="wrap post-body">
+			<div class="post-main">
+				<div class="prose" data-post-content>
+					<PortableText value={post.data.content} components={proseComponents} />
+				</div>
+
+				{
+					tags.length > 0 && (
+						<ul class="post-tags" aria-label="Tags">
+							{tags.map((t) => (
+								<li>
+									<a href={`/tags/${t.slug}`} class="chip">
+										#{t.slug}
+									</a>
+								</li>
+							))}
+						</ul>
+					)
+				}
+			</div>
+
+			{
+				toc.length > 0 && (
+					<nav class="toc" aria-labelledby="toc-title" data-toc>
+						<p id="toc-title" class="eyebrow">
+							On this page
+						</p>
+						<ol>
+							{toc.map((item, i) => (
+								<li>
+									<a href={`#${item.id}`} aria-current={i === 0 ? "true" : undefined}>
+										{item.text}
+									</a>
+								</li>
+							))}
+						</ol>
+					</nav>
+				)
+			}
+		</div>
+	</article>
+
+	<section class="after" aria-label="About this post">
+		<div class="wrap after__inner">
+			<div class="author">
+				{
+					authorAvatarUrl && (
+						<img src={authorAvatarUrl} alt="" width="64" height="64" class="avatar avatar--lg" />
+					)
+				}
+				<p>
+					{authorName && <strong>Written by {authorName}. </strong>}
+				</p>
+			</div>
+
+			{
+				neighbours.length > 0 && (
+					<nav class="pager" aria-label="More posts">
+						{older && (
+							<a href={`/posts/${older.id}`} class="pager__card" rel="prev">
+								<span class="pager__label">
+									← previous{sectionLabel(older) && ` · ${sectionLabel(older)}`}
+								</span>
+								<span class="pager__title">{older.data.title}</span>
+							</a>
+						)}
+						{newer && (
+							<a href={`/posts/${newer.id}`} class="pager__card pager__card--next" rel="next">
+								<span class="pager__label">
+									next{sectionLabel(newer) && ` · ${sectionLabel(newer)}`} →
+								</span>
+								<span class="pager__title">{newer.data.title}</span>
+							</a>
+						)}
+					</nav>
+				)
+			}
+		</div>
+	</section>
+</Base>
+
+<script>
+	// Highlight the section being read in "On this page".
+	const toc = document.querySelector("[data-toc]");
+	if (toc) {
+		const links = [...toc.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
+		const headings = links
+			.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+			.filter((el): el is HTMLElement => el !== null);
+
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			const line = window.innerHeight * 0.3;
+			let active = 0;
+			headings.forEach((heading, i) => {
+				if (heading.getBoundingClientRect().top <= line) active = i;
+			});
+			links.forEach((link, i) => {
+				if (i === active) link.setAttribute("aria-current", "true");
+				else link.removeAttribute("aria-current");
+			});
+		};
+
+		window.addEventListener(
+			"scroll",
+			() => {
+				if (!frame) frame = requestAnimationFrame(update);
+			},
+			{ passive: true },
+		);
+		update();
+	}
+</script>
+
+<style>
+	/* ---- Banner ------------------------------------------------------ */
+
+	.banner {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+	}
+
+	/* The photo stays untouched; the haze is a layer on top */
+	.banner__shade {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--bg) 78%, transparent) 0%,
+			color-mix(in srgb, var(--bg) 45%, transparent) 22%,
+			color-mix(in srgb, var(--bg) 55%, transparent) 55%,
+			color-mix(in srgb, var(--bg) 92%, transparent) 88%,
+			var(--bg) 100%
+		);
+	}
+
+	:global(:root[data-theme="light"]) .banner__shade {
+		background:
+			linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--bg) 90%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 72%, transparent) 50%,
+				color-mix(in srgb, var(--bg) 25%, transparent) 100%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 60%, transparent) 0%,
+				transparent 25%,
+				transparent 70%,
+				var(--bg) 100%
+			);
+	}
+
+	@media (prefers-color-scheme: light) {
+		:global(:root:not([data-theme])) .banner__shade {
+			background:
+				linear-gradient(
+					90deg,
+					color-mix(in srgb, var(--bg) 90%, transparent) 0%,
+					color-mix(in srgb, var(--bg) 72%, transparent) 50%,
+					color-mix(in srgb, var(--bg) 25%, transparent) 100%
+				),
+				linear-gradient(
+					180deg,
+					color-mix(in srgb, var(--bg) 60%, transparent) 0%,
+					transparent 25%,
+					transparent 70%,
+					var(--bg) 100%
+				);
+		}
+	}
+
+	.banner__content {
+		position: relative;
+		padding-top: calc(var(--header-h) + 112px);
+		padding-bottom: 64px;
+	}
+
+	.banner__content > * {
+		max-width: 820px;
+	}
+
+	.crumbs {
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--muted);
+	}
+
+	.crumbs ol,
+	.crumbs li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* The slash is decoration: the empty alt text keeps it from being read out */
+	.crumbs li + li::before {
+		content: "/";
+		content: "/" / "";
+	}
+
+	.crumbs__home {
+		color: var(--muted);
+	}
+
+	.banner__title {
+		margin: 20px 0 0;
+		font-size: 56px;
+		line-height: 1.05;
+		letter-spacing: -0.025em;
+	}
+
+	.banner__dek {
+		margin: 20px 0 0;
+		font-size: 20px;
+		line-height: 1.5;
+		color: var(--text-body);
+	}
+
+	.byline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 14px;
+		margin: 28px 0 0;
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--muted);
+	}
+
+	.byline__name {
+		color: var(--text);
+	}
+
+	.avatar {
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.avatar--lg {
+		flex: none;
+		width: 64px;
+		height: 64px;
+	}
+
+	.banner__caption {
+		position: absolute;
+		inset: auto 0 18px;
+		margin: 0;
+		font-family: var(--font-code);
+		font-size: 11px;
+		color: var(--muted);
+	}
+
+	.banner__caption > .wrap {
+		display: block;
+		text-align: right;
+	}
+
+	/* ---- Body and "On this page" ------------------------------------- */
+
+	.post-body {
+		display: flex;
+		flex-wrap: wrap-reverse; /* stacks the TOC above the article when narrow */
+		align-items: start; /* top-aligned side by side (flex-start would mean bottom here) */
+		gap: 64px;
+		padding-top: 56px;
+		padding-bottom: 96px;
+	}
+
+	.post-main {
+		flex: 999 1 560px;
+		min-width: 0;
+		max-width: 720px;
+	}
+
+	.post-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 36px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.toc {
+		flex: 1 1 220px;
+		min-width: 0;
+		font-size: 14px;
+	}
+
+	.toc .eyebrow {
+		margin-bottom: 14px;
+	}
+
+	.toc ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-left: 2px solid var(--rail);
+	}
+
+	.toc a {
+		display: block;
+		margin-left: -2px;
+		padding: 7px 0 7px 16px;
+		border-left: 2px solid transparent;
+		line-height: 1.45;
+		color: var(--text-secondary);
+	}
+
+	.toc a:hover {
+		color: var(--heading);
+	}
+
+	.toc a[aria-current="true"] {
+		border-left-color: var(--accent);
+		color: var(--heading);
+	}
+
+	/* Side by side from here on, so the TOC can follow the reader */
+	@media (min-width: 960px) {
+		.toc {
+			position: sticky;
+			top: 32px;
+		}
+	}
+
+	/* ---- After the post ---------------------------------------------- */
+
+	.after {
+		padding: 64px 0 88px;
+		border-top: 1px solid var(--border-soft);
+	}
+
+	.after__inner {
+		display: flex;
+		flex-direction: column;
+		gap: 48px;
+	}
+
+	.author {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 20px;
+		max-width: 720px;
+	}
+
+	.author p {
+		flex: 1 1 300px;
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.6;
+		color: var(--text-body);
+	}
+
+	.author strong {
+		color: var(--heading);
+		font-weight: 600;
+	}
+
+	.pager {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+		gap: 20px;
+	}
+
+	.pager__card {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 24px 26px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		color: var(--text);
+		transition: border-color 150ms ease;
+	}
+
+	.pager__card:hover {
+		border-color: var(--border-hover);
+		color: var(--heading);
+	}
+
+	.pager__card--next {
+		text-align: right;
+	}
+
+	.pager__label {
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	.pager__title {
+		font-family: var(--font-display);
+		font-size: 21px;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+	}
+
+	@media (max-width: 720px) {
+		.banner__content {
+			padding-top: calc(var(--header-h) + 64px);
+		}
+
+		.banner__title {
+			font-size: 38px;
+		}
+
+		.banner__dek {
+			font-size: 18px;
+		}
+
+		/* Text spans the full width here, so even out the light wash */
+		:global(:root[data-theme="light"]) .banner__shade {
+			background:
+				linear-gradient(
+					180deg,
+					color-mix(in srgb, var(--bg) 85%, transparent) 0%,
+					color-mix(in srgb, var(--bg) 72%, transparent) 60%,
+					var(--bg) 100%
+				);
+		}
+
+		.toc a {
+			padding-block: 11px;
+		}
+	}
+</style>

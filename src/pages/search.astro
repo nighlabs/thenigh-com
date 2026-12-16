@@ -1,0 +1,353 @@
+---
+export const prerender = false;
+
+import {
+	getEmDashCollection,
+	getTermsForEntries,
+	search,
+	SearchUnavailableError,
+	type SearchResponse,
+} from "emdash";
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import { formatDate } from "../utils/locale";
+
+const query = Astro.url.searchParams.get("q")?.trim() || "";
+
+// Full-text search (ranked, stemmed) rather than filtering every post in JS.
+let searchResponse: SearchResponse = { items: [] };
+let searchUnavailable = false;
+if (query) {
+	try {
+		searchResponse = await search(query, { collections: ["posts"], limit: 30 });
+	} catch (error) {
+		if (!(error instanceof SearchUnavailableError)) throw error;
+		searchUnavailable = true;
+	}
+}
+const { items: results, nextCursor } = searchResponse;
+
+// Section, date and excerpt for the hits only (at most one page of results).
+const ids = results.map((r) => r.id);
+const [{ entries: hits }, sectionsById] = ids.length
+	? await Promise.all([
+			getEmDashCollection("posts", { where: { id: ids }, limit: ids.length }),
+			getTermsForEntries("posts", ids, "category"),
+		])
+	: [{ entries: [] }, new Map<string, { label: string }[]>()];
+const byId = new Map(
+	hits.map((post) => [post.data.id, { post, section: sectionsById.get(post.data.id)?.[0] ?? null }]),
+);
+
+function escapeHtml(text: string) {
+	return text
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&#39;");
+}
+
+// The snippet is cut from the first indexed field, which for posts is the
+// title. When it is the whole title, show its highlights in the heading and
+// the excerpt underneath instead of repeating the title.
+const rows = results
+	.map((result) => {
+		const listing = byId.get(result.id);
+		const title = result.title ?? listing?.post.data.title ?? "Untitled";
+		const snippetIsTitle =
+			result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "") === escapeHtml(title);
+		return {
+			path: `/posts/${result.slug ?? result.id}`,
+			title,
+			titleHtml: snippetIsTitle ? result.snippet : undefined,
+			snippetHtml: snippetIsTitle ? undefined : result.snippet,
+			excerpt: snippetIsTitle ? listing?.post.data.excerpt : undefined,
+			section: listing?.section ?? null,
+			date: listing?.post.data.publishedAt ?? null,
+		};
+	});
+
+const countLabel = nextCursor
+	? `top ${rows.length} matches`
+	: `${rows.length} ${rows.length === 1 ? "match" : "matches"}`;
+
+const quoted = query.replaceAll('"', '\\"');
+const command = query ? `grep -ri "${quoted}" posts/` : "grep -ri";
+---
+
+<Base title={query ? `Search: ${query}` : "Search"} description="Search posts" robots="noindex">
+	<PageHead command={command} title="Search">
+		<form method="get" action="/search" role="search" aria-label="Posts" class="search">
+			<label for="search-query" class="sr-only">Search posts</label>
+			<svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="11" cy="11" r="7"></circle>
+				<path d="m20 20-3.5-3.5"></path>
+			</svg>
+			<input
+				id="search-query"
+				class="search__input"
+				type="search"
+				name="q"
+				value={query}
+				placeholder="Search posts"
+				autocomplete="off"
+				autofocus={!query}
+			/>
+			<button type="submit" class="btn search__submit">Search</button>
+		</form>
+		{
+			!query && (
+				<p class="search__hint">
+					Searches titles and full text. Or <a href="/posts">browse every post</a>.
+				</p>
+			)
+		}
+	</PageHead>
+
+	{
+		query && (
+			<section class="wrap results-wrap" aria-live="polite">
+				{searchUnavailable ? (
+					<div class="empty">
+						<h2 class="empty__title">Search isn't available right now</h2>
+						<p class="empty__text">Please try again in a bit.</p>
+					</div>
+				) : rows.length > 0 ? (
+					<>
+						<p class="summary">
+							<span class="summary__count">{countLabel}</span> for “{query}”
+						</p>
+						<ol class="results">
+							{rows.map((row) => (
+								<li>
+									<a href={row.path} class="result">
+										<span class="result__meta">
+											{row.section && <span class="chip">{row.section.label}</span>}
+											{row.date && (
+												<time datetime={row.date.toISOString()}>{formatDate(row.date, "short")}</time>
+											)}
+										</span>
+										<span class="result__title">
+											{row.titleHtml ? <Fragment set:html={row.titleHtml} /> : row.title}
+										</span>
+										{row.snippetHtml && <span class="result__snippet" set:html={row.snippetHtml} />}
+										{row.excerpt && <span class="result__snippet">{row.excerpt}</span>}
+										<span class="result__path">{row.path}</span>
+									</a>
+								</li>
+							))}
+						</ol>
+					</>
+				) : (
+					<div class="empty">
+						<h2 class="empty__title">No matches for “{query}”</h2>
+						<p class="empty__text">Try fewer or different words, or browse every post instead.</p>
+						<a href="/posts" class="btn btn--ghost">
+							All posts
+						</a>
+					</div>
+				)}
+			</section>
+		)
+	}
+</Base>
+
+<style>
+	/* ---- Form ---------------------------------------------------------- */
+
+	.search {
+		position: relative;
+		max-width: 640px;
+		margin-top: 32px;
+	}
+
+	.search__icon {
+		position: absolute;
+		top: 50%;
+		left: 20px;
+		width: 20px;
+		height: 20px;
+		translate: 0 -50%;
+		fill: none;
+		stroke: var(--muted);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+
+	.search__input {
+		display: block;
+		width: 100%;
+		height: 58px;
+		padding: 0 120px 0 52px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		background: var(--surface);
+		color: var(--text);
+		font: inherit;
+		font-size: 17px;
+		appearance: none;
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease;
+	}
+
+	.search__input::placeholder {
+		color: var(--faint);
+	}
+
+	.search__input:hover {
+		border-color: var(--border-hover);
+	}
+
+	/* Transparent rather than none so forced-colors mode still draws a ring */
+	.search__input:focus {
+		outline: 2px solid transparent;
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+	}
+
+	.search__submit {
+		position: absolute;
+		top: 7px;
+		right: 7px;
+		bottom: 7px;
+		height: auto;
+	}
+
+	.search__hint {
+		margin: 16px 0 0 20px;
+		font-size: 14px;
+		color: var(--muted);
+	}
+
+	.search__hint a {
+		color: var(--accent);
+	}
+
+	/* ---- Results ------------------------------------------------------- */
+
+	.results-wrap {
+		padding-top: 40px;
+		padding-bottom: 96px;
+	}
+
+	.summary {
+		margin: 0 0 16px;
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--muted);
+		overflow-wrap: anywhere;
+	}
+
+	.summary__count {
+		color: var(--accent);
+	}
+
+	.results {
+		max-width: 820px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.results li + li {
+		border-top: 1px solid var(--border-soft);
+	}
+
+	.result {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0 -18px;
+		padding: 20px 18px;
+		border-radius: var(--radius-tile);
+		color: var(--text);
+		transition: background-color 150ms ease;
+	}
+
+	.result:hover,
+	.result:focus-visible {
+		background: var(--surface);
+	}
+
+	.result__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--faint);
+	}
+
+	.result__title {
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--heading);
+	}
+
+	.result__snippet {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		font-size: 16px;
+		line-height: 1.55;
+		color: var(--text-body);
+	}
+
+	.result__path {
+		overflow: hidden;
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--accent);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Search wraps matched terms in <mark> */
+	.result :global(mark) {
+		padding: 0 2px;
+		border-radius: 3px;
+		background: color-mix(in srgb, var(--accent) 22%, transparent);
+		color: inherit;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
+	}
+
+	/* ---- Empty / unavailable ------------------------------------------- */
+
+	.empty {
+		max-width: 560px;
+	}
+
+	.empty__title {
+		margin: 0;
+		font-size: 28px;
+		overflow-wrap: anywhere;
+	}
+
+	.empty__text {
+		margin: 12px 0 24px;
+		font-size: 17px;
+		color: var(--text-body);
+	}
+
+	@media (max-width: 720px) {
+		.search__input {
+			padding-right: 20px;
+		}
+
+		.search__submit {
+			display: none;
+		}
+
+		.result__title {
+			font-size: 19px;
+		}
+	}
+</style>

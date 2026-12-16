@@ -1,0 +1,377 @@
+---
+/** Home page. Hero, crew, headings and photos: getSiteContent() (the Home page entry and Photos). */
+import { getSiteSettings, getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../layouts/Base.astro";
+import HomeHero from "../components/HomeHero.astro";
+import PhotoMosaic from "../components/PhotoMosaic.astro";
+import Crew from "../components/Crew.astro";
+import { listPosts } from "../utils/posts";
+import { listPhotos } from "../utils/photos";
+import { formatDate } from "../utils/locale";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { getSiteContent } from "../utils/site-content";
+import { mediaKey, sizedMediaUrl } from "../utils/media";
+import { photoPreload } from "../utils/preload";
+import { links, sections } from "../theme.config";
+
+const [settings, { data: terms, cacheHint: termsHint }, { listings: latest }, { photos }, content] = await Promise.all([
+	getSiteSettings(),
+	getTaxonomyTermsWithCacheHint("category"),
+	listPosts(undefined, Astro.cache, 4),
+	// Featured first (the large tile), then the newest four
+	listPhotos(Astro.cache, 5),
+	getSiteContent(Astro),
+]);
+if (Astro.cache?.enabled) Astro.cache.set(termsHint);
+const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
+
+const paths = sections.map((s) => {
+	const term = terms.find((t) => t.slug === s.slug);
+	return { ...s, label: term?.label ?? s.label, description: term?.description };
+});
+
+// The picture shown when the home page is shared: the dark hero photo
+const origin = Astro.site?.origin ?? Astro.url.origin;
+const heroPhoto = content.hero.dark.photo;
+const heroKey = heroPhoto ? mediaKey(heroPhoto.image) : undefined;
+const shareImage = heroKey ? `${origin}${sizedMediaUrl(heroKey, 1200)}` : null;
+
+// The hero is the largest thing on the page, but both modes' photos are in it
+// and load lazily so the hidden one is never fetched. A preload per mode,
+// keyed to the OS colour scheme, gets the likely one started straight away.
+// (Someone who has switched theme by hand downloads one photo they don't see.)
+// EmDash writes media URLs against its configured site address
+const siteUrl = Astro.locals.emdash?.config?.siteUrl;
+const mediaOrigin = siteUrl ? new URL(siteUrl).origin : Astro.url.origin;
+const heroPreloads = await Promise.all(
+	(["dark", "light"] as const).map(async (mode) => ({
+		mode,
+		srcset: await photoPreload(content.hero[mode].photo?.image, mediaOrigin),
+	})),
+);
+---
+
+<Base title={siteTitle} description={siteTagline} image={shareImage} canonical={`${origin}/`} overlayHeader>
+	<Fragment slot="head">
+		{
+			heroPreloads.map(
+				({ mode, srcset }) =>
+					srcset && (
+						<link
+							rel="preload"
+							as="image"
+							type="image/avif"
+							imagesrcset={srcset}
+							imagesizes="100vw"
+							media={`(prefers-color-scheme: ${mode})`}
+							fetchpriority="high"
+						/>
+					),
+			)
+		}
+	</Fragment>
+	<HomeHero mode="dark" />
+	<HomeHero mode="light" />
+
+	<section class="paths" aria-label="Sections">
+		<div class="wrap">
+		<ul class="paths__grid">
+			{
+				paths.map((p) => (
+					<li>
+						<a href={`/${p.slug}`} class="path-card">
+							<svg class="path-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+								{p.icon === "terminal" && (
+									<>
+										<rect x="3" y="4" width="18" height="12" rx="2" />
+										<path d="M8 20h8M12 16v4M7 9l2 2-2 2M12 13h4" />
+									</>
+								)}
+								{p.icon === "chip" && (
+									<>
+										<rect x="6" y="6" width="12" height="12" rx="1.5" />
+										<path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" />
+									</>
+								)}
+								{p.icon === "branch" && (
+									<>
+										<circle cx="6" cy="6" r="2.2" />
+										<circle cx="6" cy="18" r="2.2" />
+										<circle cx="18" cy="9" r="2.2" />
+										<path d="M6 8.2v7.6M18 11.2c0 4-6 3-10.2 5.4" />
+									</>
+								)}
+							</svg>
+							<span class="path-card__label">{p.label}</span>
+							{p.description && <span class="path-card__desc">{p.description}</span>}
+							<span class="path-card__link" aria-hidden="true">
+								/{p.slug} →
+							</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		</div>
+	</section>
+
+	<section id="latest" class="latest" aria-labelledby="latest-title">
+		<div class="wrap">
+			<div class="block-head">
+				<h2 id="latest-title" class="block-head__title">{content.latestTitle}</h2>
+				<span class="block-head__links">
+					<a href="/posts">all posts</a> · <a href={links.rss}>rss</a>
+				</span>
+			</div>
+			<ol class="rail">
+				{
+					latest.map(({ post, section }, i) => (
+						<li class:list={["rail__item", { "rail__item--newest": i === 0 }]}>
+							<span class="rail__dot" aria-hidden="true" />
+							<p class="rail__meta">
+								{section?.label}
+								{section && post.data.publishedAt && " · "}
+								{post.data.publishedAt && (
+									<time datetime={post.data.publishedAt.toISOString()}>
+										{formatDate(post.data.publishedAt, "short")}
+									</time>
+								)}
+							</p>
+							<h3 class="rail__title">
+								<a href={`/posts/${post.id}`}>{post.data.title}</a>
+							</h3>
+							{post.data.excerpt && <p class="rail__teaser">{post.data.excerpt}</p>}
+						</li>
+					))
+				}
+			</ol>
+		</div>
+	</section>
+
+	{
+		photos.length > 0 && (
+			<section id="photos" class="photos" aria-labelledby="photos-title">
+				<div class="wrap">
+					<div class="block-head block-head--end">
+						<div>
+							{content.photosKicker && <p class="kicker">{content.photosKicker}</p>}
+							<h2 id="photos-title" class="block-head__title">
+								{content.photosTitle}
+							</h2>
+						</div>
+						<a href="/photos" class="block-head__links">
+							full gallery →
+						</a>
+					</div>
+					<PhotoMosaic photos={photos} big="first" />
+				</div>
+			</section>
+		)
+	}
+
+	<Crew intro />
+</Base>
+
+<style>
+	ul,
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.kicker {
+		margin: 0 0 10px;
+		font-family: var(--font-code);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.block-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 40px;
+	}
+
+	.block-head--end {
+		align-items: flex-end;
+		margin-bottom: 36px;
+	}
+
+	.block-head__title {
+		margin: 0;
+		font-size: 40px;
+		letter-spacing: -0.02em;
+	}
+
+	.block-head__links {
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--accent);
+	}
+
+	/* ---- Section cards ----------------------------------------------- */
+
+	.paths {
+		padding: 40px 0 96px;
+	}
+
+	.paths__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+		gap: 20px;
+	}
+
+	.path-card {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		height: 100%;
+		padding: 28px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		color: var(--text);
+		transition: border-color 150ms ease;
+	}
+
+	.path-card:hover {
+		border-color: var(--border-hover);
+		color: var(--text);
+	}
+
+	.path-card__icon {
+		width: 28px;
+		height: 28px;
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.path-card__label {
+		font-family: var(--font-display);
+		font-size: 24px;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		color: var(--heading);
+	}
+
+	.path-card__desc {
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--text-secondary);
+	}
+
+	.path-card__link {
+		margin-top: auto;
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--accent);
+	}
+
+	/* ---- Latest from the path: the rail ------------------------------ */
+
+	.latest {
+		padding: 0 0 112px;
+	}
+
+	.rail {
+		padding-left: 36px;
+		border-left: 2px solid var(--rail);
+	}
+
+	.rail__item {
+		position: relative;
+		padding-bottom: 40px;
+	}
+
+	.rail__item:last-child {
+		padding-bottom: 0;
+	}
+
+	.rail__dot {
+		position: absolute;
+		top: 7px;
+		left: -43px;
+		width: 10px;
+		height: 10px;
+		border: 2px solid var(--node);
+		border-radius: 50%;
+		background: var(--bg);
+	}
+
+	.rail__item--newest .rail__dot {
+		top: 6px;
+		left: -44px;
+		width: 12px;
+		height: 12px;
+		border: 0;
+		background: var(--accent);
+		box-shadow: 0 0 12px 2px var(--glow);
+	}
+
+	.rail__meta {
+		margin: 0 0 8px;
+		font-family: var(--font-code);
+		font-size: 12px;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.rail__title {
+		margin: 0 0 10px;
+		font-size: 26px;
+		letter-spacing: -0.01em;
+	}
+
+	.rail__title a {
+		color: var(--heading);
+	}
+
+	.rail__title a:hover {
+		color: var(--accent);
+	}
+
+	.rail__teaser {
+		max-width: 680px;
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.6;
+		color: var(--text-soft);
+	}
+
+	/* ---- Photos band ------------------------------------------------- */
+
+	.photos {
+		padding: 96px 0 112px;
+		border-block: 1px solid var(--border-soft);
+		background: var(--bg-band);
+	}
+
+	@media (max-width: 720px) {
+		.block-head__title {
+			font-size: 30px;
+		}
+
+		.paths {
+			padding-bottom: 72px;
+		}
+
+		.latest {
+			padding-block-end: 80px;
+		}
+
+		.photos {
+			padding-top: 72px;
+		}
+
+	}
+</style>

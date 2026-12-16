@@ -1,0 +1,165 @@
+---
+/**
+ * The crew section. Photos and words: getSiteContent() (admin, falling back
+ * to theme.config.ts).
+ *
+ * - `intro` (home): the bio sits beside the portraits.
+ * - without it (About): a heading over the portraits; the page's own text
+ *   carries the bio.
+ */
+import SitePhoto from "./SitePhoto.astro";
+import { getSiteContent } from "../utils/site-content";
+
+interface Props {
+	intro?: boolean;
+}
+
+const { intro = false } = Astro.props;
+const { crew } = await getSiteContent(Astro);
+// Nothing written or added in the admin yet: no section at all.
+if (!crew.title && crew.members.length === 0) return null;
+---
+
+<section id="crew" class:list={["crew", { "crew--intro": intro }]} aria-label={crew.title || "Crew"}>
+	<div class="wrap crew__inner">
+		<div class="crew__text">
+			{crew.kicker && <p class="crew__kicker">{crew.kicker}</p>}
+			{crew.title && <h2 class="crew__title">{crew.title}</h2>}
+			{intro && crew.paragraphs.map((text) => <p class="crew__para">{text}</p>)}
+		</div>
+		<div class="crew__dogs">
+			{
+				crew.members.map((dog) => (
+					<figure class="dog">
+						{dog.photo ? (
+							<SitePhoto
+								photo={dog.photo}
+								sizes="(min-width: 1240px) 380px, (min-width: 720px) 40vw, 45vw"
+								class="dog__img"
+							/>
+						) : (
+							<span class="dog__img" aria-hidden="true" />
+						)}
+						<figcaption>
+							<span class="dog__name">{dog.name}</span>
+							<span class="dog__role">{dog.role}</span>
+						</figcaption>
+					</figure>
+				))
+			}
+		</div>
+	</div>
+</section>
+
+<style>
+	.crew {
+		padding: 112px 0;
+	}
+
+	.crew__inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 56px;
+	}
+
+	.crew__text {
+		flex: 1 1 340px;
+		min-width: 0;
+	}
+
+	.crew:not(.crew--intro) .crew__inner {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 32px;
+	}
+
+	.crew:not(.crew--intro) .crew__text {
+		flex: none;
+	}
+
+	.crew:not(.crew--intro) .crew__dogs {
+		flex: none;
+		max-width: 820px;
+	}
+
+	.crew__kicker {
+		margin: 0 0 10px;
+		font-family: var(--font-code);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.crew__title {
+		margin: 0 0 20px;
+		font-size: 40px;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+	}
+
+	.crew:not(.crew--intro) .crew__title {
+		margin: 0;
+	}
+
+	.crew__para {
+		margin: 0 0 16px;
+		font-size: 17px;
+		line-height: 1.65;
+		color: var(--text-body);
+	}
+
+	.crew__dogs {
+		display: grid;
+		flex: 1 1 520px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+		min-width: 0;
+	}
+
+	.dog {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		margin: 0;
+	}
+
+	.dog :global(.dog__img) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		object-fit: cover;
+	}
+
+	.dog__name {
+		display: block;
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 600;
+		color: var(--heading);
+	}
+
+	.dog__role {
+		display: block;
+		margin-top: 4px;
+		font-size: 14px;
+		color: var(--text-secondary);
+	}
+
+	@media (max-width: 720px) {
+		.crew {
+			padding: 72px 0 80px;
+		}
+
+		.crew__title {
+			font-size: 30px;
+		}
+
+		.crew__dogs {
+			gap: 14px;
+		}
+	}
+</style>

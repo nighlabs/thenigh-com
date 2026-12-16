@@ -1,0 +1,130 @@
+---
+/**
+ * Page header: terminal prompt with a block cursor, large title, optional
+ * description, and an optional walkway motif behind it, drawn over the site's
+ * fallback banner photo when one is set (haze on top keeps the text readable).
+ * Anything passed in
+ * the default slot sits underneath (filter chips, counts).
+ */
+import BannerImage from "./BannerImage.astro";
+import Walkway from "./Walkway.astro";
+import { site } from "../theme.config";
+
+interface Props {
+	/** Shell command shown after the prompt, e.g. "cd projects && ls -t" */
+	command: string;
+	title: string;
+	description?: string | null;
+	walkway?: boolean;
+}
+
+const { command, title, description, walkway = false } = Astro.props;
+---
+
+<section class="head">
+	{
+		walkway && (
+			<>
+				<BannerImage />
+				<div class="head__shade" aria-hidden="true" />
+				<Walkway />
+			</>
+		)
+	}
+	<div class="wrap head__inner">
+		<p class="prompt">
+			<span class="prompt__who">{site.prompt}</span>:<a href="/" class="prompt__home">~</a>{`$ ${command}`}<span
+				class="prompt__cursor"
+				aria-hidden="true"></span>
+		</p>
+		<h1 class="head__title">{title}</h1>
+		{description && <p class="head__desc">{description}</p>}
+		<slot />
+	</div>
+</section>
+
+<style>
+	.head {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
+		border-bottom: 1px solid var(--border-soft);
+	}
+
+	/* The photo stays untouched; the haze is a layer on top. Strongest behind
+	   the text on the left, clearer toward the walkway. */
+	.head__shade {
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--bg) 92%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 70%, transparent) 50%,
+				color-mix(in srgb, var(--bg) 35%, transparent) 100%
+			),
+			linear-gradient(180deg, transparent 70%, color-mix(in srgb, var(--bg) 80%, transparent) 100%);
+	}
+
+	.head__inner {
+		position: relative;
+		padding-top: 80px;
+		padding-bottom: 56px;
+	}
+
+	.prompt {
+		margin: 0;
+		font-family: var(--font-code);
+		font-size: 14px;
+		color: var(--muted);
+		overflow-wrap: anywhere;
+	}
+
+	.prompt__who {
+		color: var(--accent);
+	}
+
+	.prompt__home {
+		color: var(--muted);
+	}
+
+	.prompt__cursor {
+		display: inline-block;
+		width: 9px;
+		height: 17px;
+		margin-left: 6px;
+		vertical-align: -3px;
+		background: var(--accent);
+	}
+
+	.head__title {
+		margin: 24px 0 0;
+		font-size: 72px;
+		line-height: 1;
+		letter-spacing: -0.03em;
+		overflow-wrap: anywhere;
+	}
+
+	.head__desc {
+		max-width: 560px;
+		margin: 20px 0 0;
+		font-size: 19px;
+		line-height: 1.55;
+		color: var(--text-body);
+	}
+
+	@media (max-width: 720px) {
+		.head__inner {
+			padding-top: 56px;
+			padding-bottom: 40px;
+		}
+
+		.head__title {
+			font-size: 42px;
+		}
+
+		.head__desc {
+			font-size: 17px;
+		}
+	}
+</style>

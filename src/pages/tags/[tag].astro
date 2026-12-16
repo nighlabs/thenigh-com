@@ -1,0 +1,52 @@
+---
+/** Tag archive: /tags/[tag], on the section template. */
+import { decodeSlug, getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostArchive from "../../components/PostArchive.astro";
+import { listPosts, pageHref, pageParam } from "../../utils/posts";
+import { sections } from "../../theme.config";
+
+const slug = decodeSlug(Astro.params.tag);
+const page = pageParam(Astro.url);
+if (!slug || page === null) return Astro.rewrite("/404");
+
+const [{ data: tags, cacheHint }, { data: categories, cacheHint: categoriesHint }] =
+	await Promise.all([
+		getTaxonomyTermsWithCacheHint("tag"),
+		getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	]);
+const term = tags.find((t) => t.slug === slug);
+if (!term) return Astro.rewrite("/404");
+
+const { listings, hasMore } = await listPosts({ tag: slug }, Astro.cache, undefined, page);
+if (page > 1 && listings.length === 0) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(categoriesHint);
+}
+
+const others = sections.map((s) => ({
+	label: categories.find((t) => t.slug === s.slug)?.label ?? s.label,
+	href: `/${s.slug}`,
+	command: `cd ~/${s.slug}`,
+}));
+---
+
+<Base
+	title={page > 1 ? `#${slug} · page ${page}` : `#${slug}`}
+	description={`Posts tagged ${slug} on every path.`}
+	canonical={new URL(pageHref(`/tags/${slug}`, page), Astro.site ?? Astro.url).href}
+>
+	<PostArchive
+		command={`ls -t ~/*/ | grep '#${slug}'`}
+		title={`#${slug}`}
+		description={`Every post tagged ${slug}, from every path.`}
+		listings={listings}
+		page={page}
+		hasMore={hasMore}
+		pageHref={(n) => pageHref(`/tags/${slug}`, n)}
+		total={term.count}
+		emptyText={`No posts tagged #${slug} yet.`}
+		others={others}
+	/>
+</Base>

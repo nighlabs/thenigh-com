@@ -1,0 +1,306 @@
+---
+/**
+ * Home hero for one mode. The page renders it once per mode and CSS shows
+ * the current one: the two modes differ in photo, wording, layout and
+ * overlay, not just colour. Photos and words: getSiteContent() (admin,
+ * falling back to theme.config.ts).
+ *
+ * Dark: headline bottom-left, caption bottom-right.
+ * Light: headline top-right over a soft haze.
+ */
+import { getSiteSettings } from "emdash";
+import SitePhoto from "./SitePhoto.astro";
+import { getSiteContent } from "../utils/site-content";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+
+interface Props {
+	mode: "dark" | "light";
+}
+
+const { mode } = Astro.props;
+const { hero } = await getSiteContent(Astro);
+const variant = hero[mode];
+// Until a headline is written in the admin, the site title stands in.
+const headline = hero.headline || resolveBlogSiteIdentity(await getSiteSettings()).siteTitle;
+---
+
+<section class:list={["hero", `hero--${mode}`, `only-${mode}`]} aria-labelledby={`hero-title-${mode}`}>
+	{variant.photo && <SitePhoto photo={variant.photo} sizes="100vw" class="hero__img" />}
+	<div class="hero__shade" aria-hidden="true"></div>
+
+	<div class="wrap hero__inner">
+		<div class="hero__text">
+			{hero.eyebrow && <p class="hero__eyebrow">{hero.eyebrow}</p>}
+			<h1 id={`hero-title-${mode}`} class="hero__title">
+				{headline}
+				{
+					variant.ending && (
+						<>
+							<br />
+							{variant.ending}
+						</>
+					)
+				}
+			</h1>
+			{hero.intro && <p class="hero__intro">{hero.intro}</p>}
+			{
+				(hero.primary.label || hero.secondary.label) && (
+					<div class="hero__actions">
+						{hero.primary.label && (
+							<a href={hero.primary.href} class="btn">
+								{hero.primary.label}
+							</a>
+						)}
+						{hero.secondary.label && (
+							<a href={hero.secondary.href} class="btn btn--ghost">
+								{hero.secondary.label}
+							</a>
+						)}
+					</div>
+				)
+			}
+		</div>
+	</div>
+
+	{
+		variant.caption.length > 0 && (
+			<p class="hero__caption">
+				<span class="wrap">
+					{variant.caption.map((line, i) => (
+						<>
+							{i > 0 && <br />}
+							{line}
+						</>
+					))}
+				</span>
+			</p>
+		)
+	}
+</section>
+
+<style>
+	.hero {
+		position: relative;
+		display: flex;
+		height: 820px;
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.hero :global(.hero__picture) {
+		display: contents;
+	}
+
+	.hero :global(.hero__img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.hero__shade {
+		position: absolute;
+		inset: 0;
+	}
+
+	.hero__inner {
+		position: relative;
+		width: 100%;
+	}
+
+	.hero__eyebrow {
+		margin: 0 0 18px;
+		font-family: var(--font-code);
+		font-size: 13px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.hero__title {
+		margin: 0;
+		font-size: 76px;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+
+	.hero__intro {
+		max-width: 560px;
+		margin: 24px 0 0;
+		font-size: 19px;
+		line-height: 1.55;
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 32px;
+	}
+
+	.hero__caption {
+		position: absolute;
+		inset: auto 0 72px;
+		margin: 0;
+		font-family: var(--font-code);
+		font-size: 12px;
+		line-height: 1.6;
+	}
+
+	/* ---- After dark: bottom-left, caption beside ---------------------- */
+
+	.hero--dark {
+		align-items: flex-end;
+	}
+
+	.hero--dark .hero__shade {
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--bg) 65%, transparent) 0%,
+			transparent 22%,
+			transparent 45%,
+			color-mix(in srgb, var(--bg) 85%, transparent) 82%,
+			var(--bg) 100%
+		);
+	}
+
+	.hero--dark .hero__inner {
+		padding-bottom: 72px;
+	}
+
+	.hero--dark .hero__text {
+		/* Leaves room for the caption bottom-right */
+		max-width: min(720px, 100% - 240px);
+	}
+
+	.hero--dark .hero__intro {
+		color: var(--text-body);
+	}
+
+	.hero--dark .hero__caption {
+		color: var(--muted);
+		text-align: right;
+	}
+
+	.hero__caption > .wrap {
+		display: block;
+	}
+
+	/* ---- By daylight: top-right in the sky, caption bottom-left ------- */
+
+	.hero--light {
+		align-items: flex-start;
+	}
+
+	.hero--light .hero__shade {
+		background:
+			radial-gradient(
+				ellipse 55% 60% at 74% 34%,
+				color-mix(in srgb, var(--bg) 82%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 55%, transparent) 45%,
+				transparent 100%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 85%, transparent) 0%,
+				transparent 16%,
+				transparent 70%,
+				color-mix(in srgb, var(--bg) 92%, transparent) 94%,
+				var(--bg) 100%
+			);
+	}
+
+	.hero--light .hero__inner {
+		display: flex;
+		justify-content: flex-end;
+		padding-top: 136px;
+	}
+
+	.hero--light .hero__text {
+		max-width: 580px;
+	}
+
+	.hero--light .hero__title {
+		font-size: 68px;
+	}
+
+	.hero--light .hero__intro {
+		max-width: 520px;
+		margin-top: 22px;
+		font-size: 18px;
+		color: var(--text-nav);
+	}
+
+	.hero--light .hero__actions {
+		margin-top: 30px;
+	}
+
+	.hero--light .hero__caption {
+		bottom: 40px;
+		color: var(--text-soft);
+	}
+
+	@media (max-width: 720px) {
+		.hero {
+			height: auto;
+			min-height: 680px;
+		}
+
+		.hero__title,
+		.hero--light .hero__title {
+			font-size: 44px;
+		}
+
+		.hero__intro,
+		.hero--light .hero__intro {
+			font-size: 17px;
+		}
+
+		.hero--dark .hero__text {
+			max-width: none;
+		}
+
+		/* The text sits over the bright middle of the photo on phones */
+		.hero--dark .hero__shade {
+			background: linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 60%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 35%, transparent) 25%,
+				color-mix(in srgb, var(--bg) 72%, transparent) 55%,
+				color-mix(in srgb, var(--bg) 92%, transparent) 85%,
+				var(--bg) 100%
+			);
+		}
+
+		/* Room under the text for the caption */
+		.hero--dark .hero__inner {
+			padding-top: calc(var(--header-h) + 160px);
+			padding-bottom: 104px;
+		}
+
+		.hero--light .hero__inner {
+			padding-top: calc(var(--header-h) + 40px);
+			padding-bottom: 104px;
+		}
+
+		.hero__caption,
+		.hero--light .hero__caption {
+			bottom: 32px;
+			text-align: left;
+		}
+
+		/* The text spans the width here, so the haze has to as well */
+		.hero--light .hero__shade {
+			background: linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 88%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 70%, transparent) 55%,
+				color-mix(in srgb, var(--bg) 30%, transparent) 80%,
+				var(--bg) 100%
+			);
+		}
+
+	}
+</style>

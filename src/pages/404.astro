@@ -1,0 +1,214 @@
+---
+/**
+ * Not found. Full-screen photo with a per-mode haze, the giant 404, and the
+ * path the visitor actually asked for. Words: the "not-found" entry in
+ * Pages; photos: Photos ticked "Use on site" (theme.config.ts as fallback).
+ */
+import Base from "../layouts/Base.astro";
+import SitePhoto from "../components/SitePhoto.astro";
+import { getPageText, getSiteContent } from "../utils/site-content";
+
+const [{ notFound }, text] = await Promise.all([
+	getSiteContent(Astro),
+	getPageText("not-found", Astro.cache),
+]);
+
+// When a route rewrites to /404, originPathname is still the requested path
+const requested = (Astro.originPathname || Astro.url.pathname).replace(/(.)\/$/, "$1");
+---
+
+<Base title="Not found" robots="noindex" overlayHeader>
+	<section class="lost">
+		{
+			(["dark", "light"] as const).map((mode) => (
+				<>
+					{notFound[mode].photo && (
+						<SitePhoto photo={notFound[mode].photo} sizes="100vw" class={`lost__img only-${mode}`} />
+					)}
+					<div class:list={["lost__shade", `lost__shade--${mode}`, `only-${mode}`]} aria-hidden="true" />
+				</>
+			))
+		}
+
+		<div class="lost__message">
+			<p class="lost__oops">{text.title}</p>
+			<h1 class="lost__code" aria-label="404, page not found">
+				4<span class="lost__zero">0</span>4
+			</h1>
+			{text.intro && <p class="lost__copy">{text.intro}</p>}
+			<p class="lost__term">
+				<span class="lost__prompt">$</span>{` cd ${requested} `}<span class="lost__arrow">→</span>{" no such file or directory"}
+			</p>
+			<div class="lost__actions">
+				<a href="/" class="btn">Back to the path</a>
+				<a href="/posts" class="btn btn--ghost">Latest posts</a>
+			</div>
+		</div>
+
+		{
+			(notFound.dark.caption || notFound.light.caption) && (
+				<p class="lost__caption">
+					<span class="wrap">
+						<span class="only-dark">{notFound.dark.caption}</span>
+						<span class="only-light">{notFound.light.caption}</span>
+					</span>
+				</p>
+			)
+		}
+	</section>
+</Base>
+
+<style>
+	.lost {
+		position: relative;
+		display: flex;
+		min-height: 100vh;
+		min-height: 100svh;
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.lost :global(picture) {
+		display: contents;
+	}
+
+	.lost :global(.lost__img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.lost__shade {
+		position: absolute;
+		inset: 0;
+	}
+
+	.lost__shade--dark {
+		background:
+			radial-gradient(
+				ellipse 60% 55% at 50% 50%,
+				color-mix(in srgb, var(--bg) 55%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 72%, transparent) 60%,
+				color-mix(in srgb, var(--bg) 88%, transparent) 100%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 55%, transparent) 0%,
+				transparent 18%
+			);
+	}
+
+	.lost__shade--light {
+		background:
+			radial-gradient(
+				ellipse 60% 55% at 50% 50%,
+				color-mix(in srgb, var(--bg) 72%, transparent) 0%,
+				color-mix(in srgb, var(--bg) 60%, transparent) 60%,
+				color-mix(in srgb, var(--bg) 45%, transparent) 100%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--bg) 75%, transparent) 0%,
+				transparent 18%
+			);
+	}
+
+	.lost__message {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		max-width: 640px;
+		margin: auto;
+		padding: calc(var(--header-h) + 40px) 20px 96px;
+		text-align: center;
+	}
+
+	.lost__oops {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 30px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		color: var(--heading);
+	}
+
+	.lost__code {
+		margin: 4px 0 0;
+		font-size: 240px;
+		font-weight: 700;
+		line-height: 0.95;
+		letter-spacing: -0.06em;
+		text-shadow: 0 6px 40px light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.45));
+	}
+
+	.lost__zero {
+		color: var(--accent);
+		text-shadow: 0 0 40px var(--glow);
+	}
+
+	.lost__copy {
+		margin: 20px 0 0;
+		font-size: 18px;
+		line-height: 1.6;
+		color: var(--text-nav);
+	}
+
+	.lost__term {
+		margin: 22px 0 0;
+		padding: 10px 16px;
+		border-radius: 10px;
+		background: light-dark(rgb(255 255 255 / 0.65), rgb(12 16 13 / 0.6));
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--text-soft);
+		overflow-wrap: anywhere;
+	}
+
+	.lost__prompt {
+		color: var(--accent);
+	}
+
+	.lost__arrow {
+		color: var(--heading);
+	}
+
+	.lost__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
+		margin-top: 32px;
+	}
+
+	.lost__caption {
+		position: absolute;
+		inset: auto 0 24px;
+		margin: 0;
+		font-family: var(--font-code);
+		font-size: 11px;
+		color: var(--text-soft);
+	}
+
+	.lost__caption > .wrap {
+		display: block;
+		text-align: right;
+	}
+
+	@media (max-width: 720px) {
+		.lost__code {
+			font-size: 150px;
+		}
+
+		.lost__oops {
+			font-size: 24px;
+		}
+
+		.lost__caption > .wrap {
+			text-align: center;
+		}
+	}
+</style>

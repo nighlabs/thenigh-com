@@ -1,0 +1,43 @@
+---
+/**
+ * A page from the Pages collection (edited in the admin), at /<slug>.
+ * Body uses the same prose styles as posts. About also gets the crew.
+ */
+import { PortableText } from "emdash/ui";
+import PageHead from "./PageHead.astro";
+import Crew from "./Crew.astro";
+import { proseComponents } from "./prose";
+import "../styles/prose.css";
+
+interface Props {
+	page: {
+		id: string;
+		data: { title: string; intro?: string | null; content?: unknown };
+		edit: Record<string, Record<string, unknown>>;
+	};
+}
+
+const { page } = Astro.props;
+const isAbout = page.id === "about";
+---
+
+<PageHead command={`cat ${page.id}.md`} title={page.data.title} description={page.data.intro} />
+
+<div class="wrap page-body">
+	<article class="prose" {...page.edit.content}>
+		<PortableText value={page.data.content as never} components={proseComponents} />
+	</article>
+</div>
+
+{isAbout && <Crew />}
+
+<style>
+	.page-body {
+		padding-top: 56px;
+		padding-bottom: 32px;
+	}
+
+	.page-body .prose {
+		max-width: 720px;
+	}
+</style>

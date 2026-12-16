@@ -1,0 +1,72 @@
+---
+/**
+ * The photo layer of a banner: the entry's own image, or the site's
+ * fallback banner for each mode (getSiteContent) (both rendered, CSS shows the current one).
+ * Purely decorative, so alt="". Overlays are drawn by the caller.
+ *
+ * The defaults are lazy on purpose: the hidden mode's image is display:none,
+ * and lazy images that aren't rendered are never fetched. The visible one is
+ * in the first viewport, so it still loads straight away.
+ */
+import { Image } from "emdash/ui";
+import type { ImageValue } from "emdash";
+import SitePhoto from "./SitePhoto.astro";
+import { getSiteContent } from "../utils/site-content";
+
+interface Props {
+	image?: ImageValue | null;
+	/** Visual editing attributes for the image field */
+	edit?: Record<string, unknown>;
+	sizes?: string;
+}
+
+const { image, edit, sizes = "100vw" } = Astro.props;
+const { banner } = image ? { banner: null } : await getSiteContent(Astro);
+---
+
+<div class="banner-image" {...edit}>
+	{
+		image ? (
+			<Image
+				image={image}
+				alt=""
+				priority
+				formats={["avif", "webp"]}
+				sizes={sizes}
+				class="banner-image__img"
+			/>
+		) : (
+			banner &&
+			(["dark", "light"] as const).map((mode) => {
+				const photo = banner[mode].photo;
+				return (
+					photo && (
+						<SitePhoto photo={photo} alt="" sizes={sizes} class={`banner-image__img only-${mode}`} />
+					)
+				);
+			})
+		)
+	}
+</div>
+
+<style>
+	.banner-image {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+	}
+
+	.banner-image :global(picture) {
+		display: contents;
+	}
+
+	.banner-image :global(.banner-image__img),
+	.banner-image :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		object-fit: cover;
+	}
+</style>

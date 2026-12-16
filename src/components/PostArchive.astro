@@ -1,0 +1,615 @@
+---
+/**
+ * Post archive template, used by the section routes
+ * (/projects, /electronics, /open-source) and the tag route (/tags/[tag]).
+ *
+ *   header  – terminal prompt, h1, description, filter chips, count + RSS, walkway
+ *   latest  – newest post as a large split card
+ *   recent  – next three as cards
+ *   archive – everything else, dense, grouped by year on the rail
+ *   pager   – newer / older, when the list runs past one page
+ *   others  – "Other paths"
+ *
+ * Later pages (`page` above 1) show only the dense list.
+ */
+import PageHead from "./PageHead.astro";
+import PostCover from "./PostCover.astro";
+import Pager from "./Pager.astro";
+import type { PostListing } from "../utils/posts";
+import { formatDate, getSiteLocale } from "../utils/locale";
+
+export interface Filter {
+	label: string;
+	href: string;
+	current: boolean;
+}
+
+interface Props {
+	/** Shell command shown after the prompt, e.g. "cd projects && ls -t" */
+	command: string;
+	title: string;
+	description?: string | null;
+	filters?: Filter[];
+	rssHref?: string;
+	/** One page of posts */
+	listings: PostListing[];
+	/** Which page this is (1 by default), whether more follow, and the link to a page */
+	page?: number;
+	hasMore?: boolean;
+	pageHref?: (page: number) => string;
+	/** How many posts there are across every page, where that is known */
+	total?: number;
+	/** Shown when a filter leaves nothing; defaults to a generic line */
+	emptyText?: string;
+	others: { label: string; href: string; command: string }[];
+}
+
+const {
+	command,
+	title,
+	description,
+	filters = [],
+	rssHref,
+	listings,
+	page = 1,
+	hasMore = false,
+	pageHref,
+	total,
+	emptyText,
+	others,
+} = Astro.props;
+
+// The first page leads with the newest post and three cards; later pages are all list.
+const [latest, ...rest] = page === 1 ? listings : [];
+const recent = rest.slice(0, 3);
+const older = page === 1 ? rest.slice(3) : listings;
+
+const locale = getSiteLocale() ?? "en-US";
+const dayMonth = (d: Date) => d.toLocaleDateString(locale, { month: "short", day: "2-digit" });
+const shortDate = (d: Date | null | undefined) => (d ? formatDate(d, "short") : "");
+
+const years = new Map<string, PostListing[]>();
+for (const listing of older) {
+	const year = listing.post.data.publishedAt?.getFullYear().toString() ?? "undated";
+	years.set(year, [...(years.get(year) ?? []), listing]);
+}
+
+// The total where the caller knows it, or this page's count when it is the only page
+const count = total ?? (page === 1 && !hasMore ? listings.length : undefined);
+const tagLine = (listing: PostListing) => listing.tags.map((t) => `#${t.slug}`).join(" ");
+---
+
+<PageHead command={command} title={title} description={description} walkway>
+	<div class="head__bar">
+		{
+			filters.length > 0 && (
+				<nav class="filters" aria-label="Filter by tag">
+					<ul>
+						{filters.map((f) => (
+							<li>
+								<a href={f.href} class="filter" aria-current={f.current ? "page" : undefined}>
+									{f.label}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			)
+		}
+		<span class="head__count">
+			{count === undefined ? `page ${page}` : `${count} ${count === 1 ? "post" : "posts"}`}
+			{
+				rssHref && (
+					<>
+						{" · "}
+						<a href={rssHref}>rss</a>
+					</>
+				)
+			}
+		</span>
+	</div>
+</PageHead>
+
+{
+	listings.length === 0 && (
+		<section class="wrap empty">
+			<p>{emptyText ?? "Nothing on this path yet."}</p>
+		</section>
+	)
+}
+
+{
+	latest && (
+		<section class="wrap latest" aria-label="Latest">
+			<a href={`/posts/${latest.post.id}`} class="feature">
+				<PostCover listing={latest} size="lg" class="feature__cover" />
+				<span class="feature__text">
+					<span class="feature__eyebrow">
+						<span class="feature__dot" aria-hidden="true" />
+						Latest
+						{latest.post.data.publishedAt && ` · ${shortDate(latest.post.data.publishedAt)}`}
+					</span>
+					<span class="feature__title">{latest.post.data.title}</span>
+					{latest.post.data.excerpt && (
+						<span class="feature__teaser">{latest.post.data.excerpt}</span>
+					)}
+					<span class="feature__more" aria-hidden="true">
+						read the post →
+					</span>
+				</span>
+			</a>
+		</section>
+	)
+}
+
+{
+	recent.length > 0 && (
+		<section class="wrap recent" aria-labelledby="recent-title">
+			<h2 id="recent-title" class="block-title">
+				Recent
+			</h2>
+			<ul class="cards">
+				{recent.map((listing) => (
+					<li>
+						<a href={`/posts/${listing.post.id}`} class="card">
+							<PostCover listing={listing} size="sm" class="card__cover" />
+							<span class="card__text">
+								<span class="card__meta">
+									{shortDate(listing.post.data.publishedAt)}
+									{listing.tags.length > 0 && ` · ${tagLine(listing)}`}
+								</span>
+								<span class="card__title">{listing.post.data.title}</span>
+								{listing.post.data.excerpt && (
+									<span class="card__teaser">{listing.post.data.excerpt}</span>
+								)}
+							</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+{
+	older.length > 0 && (
+		<section class="wrap archive" aria-labelledby="archive-title">
+			<div class="archive__head">
+				<h2 id="archive-title" class="block-title">
+					Archive
+				</h2>
+				<span class="archive__note">{page === 1 ? "everything, newest first" : `page ${page}`}</span>
+			</div>
+			<div class="rail">
+				{[...years].map(([year, items]) => (
+					<section aria-label={year}>
+						<h3 class="rail__year">
+							<span class="rail__marker" aria-hidden="true" />
+							{year}
+						</h3>
+						<ul class="ls">
+							{items.map((listing) => (
+								<li>
+									<a href={`/posts/${listing.post.id}`} class="ls__row">
+										<span class="ls__date">
+											{listing.post.data.publishedAt && (
+												<time datetime={listing.post.data.publishedAt.toISOString()}>
+													{dayMonth(listing.post.data.publishedAt)}
+												</time>
+											)}
+										</span>
+										<span class="ls__title">{listing.post.data.title}</span>
+										{listing.tags.length > 0 && (
+											<span class="ls__tags">{tagLine(listing)}</span>
+										)}
+									</a>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</div>
+		</section>
+	)
+}
+
+{pageHref && <Pager page={page} hasMore={hasMore} href={pageHref} label="posts" />}
+
+{
+	others.length > 0 && (
+		<nav class="others" aria-labelledby="others-title">
+			<div class="wrap">
+				<p id="others-title" class="eyebrow">
+					Other paths
+				</p>
+				<ul class="others__grid">
+					{others.map((o) => (
+						<li>
+							<a href={o.href} class="path">
+								<span class="path__label">{o.label}</span>
+								<span class="path__cmd" aria-hidden="true">
+									{o.command} →
+								</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		</nav>
+	)
+}
+
+<style>
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* ---- Header ------------------------------------------------------ */
+
+	.head__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin-top: 36px;
+	}
+
+	.filters ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.filter {
+		display: inline-flex;
+		align-items: center;
+		height: 36px;
+		padding: 0 14px;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+		background: color-mix(in srgb, var(--bg) 70%, transparent);
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--text-body);
+		transition:
+			border-color 150ms ease,
+			color 150ms ease;
+	}
+
+	.filter:hover {
+		border-color: var(--border-hover);
+		color: var(--heading);
+	}
+
+	.filter[aria-current] {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--on-accent);
+		font-weight: 500;
+	}
+
+	.head__count {
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	/* ---- Latest ------------------------------------------------------- */
+
+	.latest,
+	.empty {
+		padding-top: 64px;
+	}
+
+	.empty p {
+		margin: 0;
+		font-family: var(--font-code);
+		color: var(--muted);
+	}
+
+	.feature {
+		display: flex;
+		flex-wrap: wrap;
+		overflow: hidden;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-feature);
+		background: var(--surface);
+		color: var(--text);
+		transition: border-color 150ms ease;
+	}
+
+	.feature:hover {
+		border-color: var(--border-hover);
+		color: var(--text);
+	}
+
+	.feature :global(.feature__cover) {
+		flex: 1 1 520px;
+		min-height: 340px;
+	}
+
+	.feature__text {
+		display: flex;
+		flex: 1 1 380px;
+		flex-direction: column;
+		justify-content: center;
+		gap: 14px;
+		padding: 40px 44px;
+	}
+
+	.feature__eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		font-family: var(--font-code);
+		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.feature__dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 10px 2px var(--glow);
+	}
+
+	.feature__title {
+		font-family: var(--font-display);
+		font-size: 36px;
+		font-weight: 600;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+		color: var(--heading);
+	}
+
+	.feature__teaser {
+		font-size: 17px;
+		line-height: 1.6;
+		color: var(--text-soft);
+	}
+
+	.feature__more {
+		margin-top: 8px;
+		font-family: var(--font-code);
+		font-size: 13px;
+		color: var(--accent);
+	}
+
+	/* ---- Recent ------------------------------------------------------- */
+
+	.recent {
+		padding-top: 64px;
+	}
+
+	.block-title {
+		margin: 0 0 24px;
+		font-size: 28px;
+		letter-spacing: -0.015em;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		gap: 20px;
+	}
+
+	.card {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		overflow: hidden;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		color: var(--text);
+		transition: border-color 150ms ease;
+	}
+
+	.card:hover {
+		border-color: var(--border-hover);
+		color: var(--text);
+	}
+
+	.card :global(.card__cover) {
+		aspect-ratio: 16 / 9;
+	}
+
+	.card__text {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 20px 22px 24px;
+	}
+
+	.card__meta {
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	.card__title {
+		font-family: var(--font-display);
+		font-size: 21px;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--heading);
+	}
+
+	.card__teaser {
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--text-soft);
+	}
+
+	/* ---- Archive on the rail ----------------------------------------- */
+
+	.archive {
+		padding-top: 72px;
+	}
+
+	.archive__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 24px;
+	}
+
+	.archive__head .block-title {
+		margin: 0;
+	}
+
+	.archive__note {
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	.rail {
+		padding-left: 28px;
+		border-left: 2px solid var(--rail);
+		font-family: var(--font-code);
+	}
+
+	.rail > section + section {
+		margin-top: 28px;
+	}
+
+	.rail__year {
+		position: relative;
+		margin: 0 0 8px;
+		font-family: var(--font-code);
+		font-size: 13px;
+		font-weight: 400;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+
+	.rail__marker {
+		position: absolute;
+		top: 3px;
+		left: -37px;
+		width: 14px;
+		height: 14px;
+		border: 2px solid var(--node);
+		border-radius: 3px;
+		background: var(--bg);
+	}
+
+	.ls__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 8px 24px;
+		margin-left: -14px;
+		padding: 12px 14px;
+		border-radius: 10px;
+		color: var(--text);
+		transition: background-color 150ms ease;
+	}
+
+	.ls__row:hover {
+		background: var(--surface);
+		color: var(--heading);
+	}
+
+	.ls__date {
+		flex: none;
+		width: 92px;
+		font-size: 13px;
+		color: var(--faint);
+	}
+
+	.ls__title {
+		flex: 1 1 320px;
+		font-family: var(--font-sans);
+		font-size: 17px;
+	}
+
+	.ls__tags {
+		font-size: 12px;
+		color: var(--muted);
+	}
+
+	/* ---- Other paths ------------------------------------------------- */
+
+	.others {
+		margin-top: 96px;
+		padding: 56px 0 72px;
+		border-top: 1px solid var(--border-soft);
+	}
+
+	.others .eyebrow {
+		margin-bottom: 20px;
+	}
+
+	.others__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+		gap: 20px;
+	}
+
+	.path {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		padding: 22px 26px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-card);
+		background: var(--surface);
+		color: var(--text);
+		transition: border-color 150ms ease;
+	}
+
+	.path:hover {
+		border-color: var(--border-hover);
+		color: var(--heading);
+	}
+
+	.path__label {
+		font-family: var(--font-display);
+		font-size: 21px;
+		font-weight: 600;
+	}
+
+	.path__cmd {
+		font-family: var(--font-code);
+		font-size: 12px;
+		color: var(--accent);
+	}
+
+	@media (max-width: 720px) {
+		.feature :global(.feature__cover) {
+			min-height: 220px;
+		}
+
+		.feature__text {
+			padding: 28px 24px 32px;
+		}
+
+		.feature__title {
+			font-size: 28px;
+		}
+
+		.ls__tags {
+			display: none;
+		}
+
+		.others {
+			margin-top: 72px;
+		}
+
+		.path {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+</style>
