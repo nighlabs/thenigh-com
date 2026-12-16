@@ -66,6 +66,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		headers.set("Strict-Transport-Security", "max-age=31536000");
 	}
 
+	// A resized photo never changes under its URL: the address carries the
+	// media ID, size, format and focal point, and replacing a photo gives it a
+	// new ID. EmDash answers with max-age=0, so every visit re-asks for every
+	// image; let browsers and the CDN keep them. Successful answers only, so a
+	// refusal or a redirect is never kept.
+	if (url.pathname === "/_image" && response.status === 200) {
+		headers.set("Cache-Control", "public, max-age=31536000, immutable");
+	}
+
 	// The admin sets its own policy; everything else that is a page and was
 	// rendered for someone signed in gets the editing one.
 	const isEditorsPage =
